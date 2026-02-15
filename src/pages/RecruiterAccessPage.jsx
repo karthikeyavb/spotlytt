@@ -1,0 +1,149 @@
+import React, { useState } from 'react';
+import Navbar from '../components/Navbar';
+import Footer from '../components/Footer';
+import Button from '../components/Button';
+import { motion } from 'framer-motion';
+
+const RecruiterAccessPage = () => {
+    const [formData, setFormData] = useState({
+        name: '',
+        company: '',
+        email: '',
+        phone: ''
+    });
+
+    const handleChange = (e) => {
+        setFormData({ ...formData, [e.target.name]: e.target.value });
+    };
+
+    const handleSubmit = (e) => {
+        e.preventDefault();
+        // Handle form submission logic here
+        console.log('Form submitted:', formData);
+        alert("Thanks for your interest! We'll be in touch soon.");
+    };
+
+    return (
+        <div className="font-sans text-[var(--text-main)] bg-gray-50 min-h-screen flex flex-col">
+            <Navbar />
+
+            <main className="flex-grow pt-24 pb-12 md:pt-32 md:pb-20">
+                <div className="container mx-auto px-4">
+                    <div className="flex flex-col lg:flex-row items-center gap-8 md:gap-16 max-w-6xl mx-auto">
+
+                        {/* Left Side: Content */}
+                        <motion.div
+                            initial={{ opacity: 0, x: -30 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ duration: 0.6 }}
+                            className="lg:w-1/2 text-center lg:text-left"
+                        >
+                            <h1 className="text-3xl md:text-5xl font-extrabold text-gray-900 leading-tight mb-4 md:mb-6 tracking-tight">
+                                A skill discovery platform where candidates showcase their real abilities through <span className="text-purple-600">short video and audio</span>
+                            </h1>
+                            <p className="text-lg md:text-xl text-gray-600 mb-8 leading-relaxed">
+                                Join the future of hiring. See the person behind the resume and make faster, more human-centered decisions.
+                            </p>
+                            <div className="block">
+                                <ul className="space-y-3 md:space-y-4 text-base md:text-lg text-gray-700 inline-block text-left">
+                                    <li className="flex items-center gap-3">
+                                        <div className="w-6 h-6 md:w-8 md:h-8 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 font-bold shrink-0">✓</div>
+                                        Verified candidate profiles
+                                    </li>
+                                    <li className="flex items-center gap-3">
+                                        <div className="w-6 h-6 md:w-8 md:h-8 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 font-bold shrink-0">✓</div>
+                                        Video-first applications
+                                    </li>
+                                    <li className="flex items-center gap-3">
+                                        <div className="w-6 h-6 md:w-8 md:h-8 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 font-bold shrink-0">✓</div>
+                                        Direct networking access
+                                    </li>
+                                </ul>
+                            </div>
+                        </motion.div>
+
+                        {/* Right Side: Form */}
+                        <motion.div
+                            initial={{ opacity: 0, x: 30 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ duration: 0.6, delay: 0.2 }}
+                            className="lg:w-1/2 w-full max-w-md mt-8 lg:mt-0"
+                        >
+                            <div className="bg-white p-6 md:p-10 rounded-3xl shadow-xl border border-gray-100">
+                                <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center md:text-left">Request Early Access</h2>
+                                <form onSubmit={handleSubmit} className="space-y-4 md:space-y-5">
+                                    <div>
+                                        <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                                        <input
+                                            type="text"
+                                            id="name"
+                                            name="name"
+                                            required
+                                            className="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all"
+                                            placeholder="John Doe"
+                                            value={formData.name}
+                                            onChange={handleChange}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label htmlFor="company" className="block text-sm font-medium text-gray-700 mb-1">Company Name</label>
+                                        <input
+                                            type="text"
+                                            id="company"
+                                            name="company"
+                                            required
+                                            className="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all"
+                                            placeholder="Acme Inc."
+                                            value={formData.company}
+                                            onChange={handleChange}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">Work Email</label>
+                                        <input
+                                            type="email"
+                                            id="email"
+                                            name="email"
+                                            required
+                                            className="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all"
+                                            placeholder="john@company.com"
+                                            value={formData.email}
+                                            onChange={handleChange}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-1">Phone Number (Optional)</label>
+                                        <input
+                                            type="tel"
+                                            id="phone"
+                                            name="phone"
+                                            className="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all"
+                                            placeholder="+1 (555) 000-0000"
+                                            value={formData.phone}
+                                            onChange={handleChange}
+                                        />
+                                    </div>
+
+                                    <Button
+                                        type="submit"
+                                        className="w-full py-3.5 md:py-4 text-lg font-bold bg-purple-600 hover:bg-purple-700 text-white shadow-lg mt-2"
+                                    >
+                                        Request Access
+                                    </Button>
+                                    <p className="text-xs text-gray-500 text-center mt-4">
+                                        By requesting access, you agree to our Terms of Service and Privacy Policy.
+                                    </p>
+                                </form>
+                            </div>
+                        </motion.div>
+
+                    </div>
+                </div>
+            </main>
+
+            <Footer />
+        </div>
+    );
+};
+
+export default RecruiterAccessPage;
