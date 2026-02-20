@@ -402,7 +402,7 @@ const LandingPage = () => {
                                 </div>
                                 <div>
                                     <h3 className="text-2xl font-bold text-gray-900">For Recruiters</h3>
-                                    <p className="text-gray-500 text-lg">See real talent, hire smarters</p>
+                                    <p className="text-gray-500 text-lg">See real talent, hire smarter</p>
                                 </div>
                             </div>
                             <ul className="space-y-4">
