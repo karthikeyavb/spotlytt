@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Button from '../components/Button';
 import Input from '../components/Input';
-import { Bell, Lock, CreditCard, User, Check, X, Shield, Cpu, ChevronRight, LogOut, Mail, Globe, MapPin, Trash2 } from 'lucide-react';
+import { Bell, Lock, CreditCard, User, Check, X, Shield, Cpu, ChevronRight, LogOut, Mail, Globe, MapPin, Trash2, Briefcase, Plus, Settings } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const SettingsPage = () => {
@@ -20,6 +20,41 @@ const SettingsPage = () => {
     // Account Deactivation state
     const [showDeactivateConfirm, setShowDeactivateConfirm] = useState(false);
     const [deactivatePassword, setDeactivatePassword] = useState('');
+
+    // Experience State
+    const [showAddExp, setShowAddExp] = useState(false);
+    const [editingExpIndex, setEditingExpIndex] = useState(null);
+    const [expForm, setExpForm] = useState({ role: '', company: '', date: '', desc: '', type: '' });
+
+    const handleExpChange = (e) => {
+        setExpForm({ ...expForm, [e.target.name]: e.target.value });
+    };
+
+    const saveExperience = () => {
+        let newExp = [...(user?.experience || [])];
+        if (editingExpIndex !== null) {
+            newExp[editingExpIndex] = expForm;
+        } else {
+            newExp.push(expForm);
+        }
+        updateUser({ experience: newExp });
+        setShowAddExp(false);
+        setEditingExpIndex(null);
+        setExpForm({ role: '', company: '', date: '', desc: '', type: '' });
+    };
+
+    const editExperience = (index) => {
+        setExpForm(user.experience[index]);
+        setEditingExpIndex(index);
+        setShowAddExp(true);
+    };
+
+    const deleteExperience = (index) => {
+        if (window.confirm("Are you sure?")) {
+            const newExp = user.experience.filter((_, i) => i !== index);
+            updateUser({ experience: newExp });
+        }
+    };
 
     useEffect(() => {
         if (user?.skills) {
@@ -185,6 +220,75 @@ const SettingsPage = () => {
                                 <div className="text-center w-full py-12 text-gray-400 border-2 border-dashed border-gray-100 rounded-xl">
                                     <Cpu className="mx-auto mb-2 opacity-20" size={48} />
                                     <p>No skills added yet. Start typing above!</p>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                );
+            case 'Experience':
+                return (
+                    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-12 animate-in fade-in slide-in-from-right-4 duration-300">
+                        <div className="mb-8 md:mb-10 flex justify-between items-center">
+                            <div>
+                                <h2 className="text-2xl font-bold text-gray-900">Experience</h2>
+                                <p className="text-gray-500 mt-1">Add your professional journey.</p>
+                            </div>
+                            <Button onClick={() => setShowAddExp(true)} className="bg-purple-600 text-white shadow-md hover:shadow-lg">
+                                <Plus size={18} className="mr-2" /> Add Job
+                            </Button>
+                        </div>
+
+                        {showAddExp && (
+                            <div className="bg-gray-50 p-6 rounded-xl border border-gray-100 mb-8 animate-in fade-in slide-in-from-top-4">
+                                <h3 className="font-bold mb-4">{editingExpIndex !== null ? 'Edit Job' : 'Add New Job'}</h3>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                    <Input label="Role" name="role" value={expForm.role} onChange={handleExpChange} placeholder="e.g. Senior Developer" className="bg-white" />
+                                    <Input label="Company" name="company" value={expForm.company} onChange={handleExpChange} placeholder="e.g. Google" className="bg-white" />
+                                    <Input label="Date Range" name="date" value={expForm.date} onChange={handleExpChange} placeholder="e.g. Jan 2020 - Present" className="bg-white" />
+                                    <Input label="Type" name="type" value={expForm.type} onChange={handleExpChange} placeholder="e.g. Full-time" className="bg-white" />
+                                </div>
+                                <div className="mb-4">
+                                    <label className="block text-sm font-bold text-gray-700 mb-1">Description</label>
+                                    <textarea
+                                        name="desc"
+                                        value={expForm.desc}
+                                        onChange={handleExpChange}
+                                        className="w-full px-4 py-3 rounded-xl bg-white border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[var(--primary)] resize-none h-24"
+                                        placeholder="Describe your responsibilities..."
+                                    />
+                                </div>
+                                <div className="flex justify-end gap-3">
+                                    <Button variant="ghost" onClick={() => { setShowAddExp(false); setEditingExpIndex(null); setExpForm({ role: '', company: '', date: '', desc: '', type: '' }); }}>Cancel</Button>
+                                    <Button onClick={saveExperience} className="bg-purple-600 text-white">Save</Button>
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="space-y-4">
+                            {(user?.experience || []).map((job, index) => (
+                                <div key={index} className="group p-5 bg-white border border-gray-100 rounded-xl hover:shadow-md transition-all relative">
+                                    <div className="flex justify-between items-start">
+                                        <div>
+                                            <h3 className="font-bold text-lg text-gray-900">{job.role}</h3>
+                                            <p className="text-purple-600 font-bold text-sm">{job.company}</p>
+                                            <p className="text-gray-400 text-xs font-bold uppercase mt-1">{job.date} • {job.type}</p>
+                                            <p className="text-gray-600 text-sm mt-3 leading-relaxed">{job.desc}</p>
+                                        </div>
+                                        <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <button onClick={() => editExperience(index)} className="p-2 text-gray-400 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-colors">
+                                                <Settings size={16} />
+                                            </button>
+                                            <button onClick={() => deleteExperience(index)} className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
+                                                <Trash2 size={16} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                            {(!user?.experience || user.experience.length === 0) && !showAddExp && (
+                                <div className="text-center py-12 text-gray-400 border-2 border-dashed border-gray-100 rounded-xl">
+                                    <Briefcase className="mx-auto mb-2 opacity-20" size={48} />
+                                    <p>No experience added yet.</p>
                                 </div>
                             )}
                         </div>
@@ -367,6 +471,7 @@ const SettingsPage = () => {
         { id: 'Profile', icon: User },
         { id: 'Notifications', icon: Bell },
         { id: 'Skills', icon: Cpu },
+        { id: 'Experience', icon: Briefcase }, // Added
         { id: 'Security', icon: Lock },
         { id: 'Payment', icon: CreditCard },
         { id: 'Account', icon: Shield },
@@ -411,7 +516,10 @@ const SettingsPage = () => {
 
                         <div className="col-span-2 sm:col-span-3 md:col-span-1 mt-4 md:mt-8 pt-0 md:pt-8 border-t border-gray-200 px-0 md:px-4 hidden md:block">
                             <button
-                                onClick={logout}
+                                onClick={() => {
+                                    logout();
+                                    navigate('/');
+                                }}
                                 className="flex items-center gap-3 text-gray-400 hover:text-red-600 transition-colors font-medium text-sm w-full"
                             >
                                 <LogOut size={16} />

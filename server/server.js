@@ -1,0 +1,142 @@
+const dotenv = require('dotenv');
+const result = dotenv.config({ path: './.env' });
+if (result.error) {
+    console.error('Error loading .env file:', result.error);
+}
+console.log('Environment variables loaded:', {
+    PORT: process.env.PORT,
+    SUPABASE_URL: process.env.SUPABASE_URL ? 'Defined' : 'Undefined',
+    SUPABASE_KEY: process.env.SUPABASE_KEY ? 'Defined' : 'Undefined'
+});
+const express = require('express');
+const cors = require('cors');
+const morgan = require('morgan');
+
+// Force restart
+
+
+const app = express();
+const http = require('http');
+const server = http.createServer(app);
+const { Server } = require("socket.io");
+const io = new Server(server, {
+    cors: {
+        origin: "*", // In production, replace with client URL
+        methods: ["GET", "POST"]
+    }
+});
+
+const PORT = process.env.PORT || 5000;
+
+// Socket.IO Logic
+const onlineUsers = new Map(); // userId -> socketId
+
+io.on('connection', (socket) => {
+    console.log(`User Connected: ${socket.id}`);
+
+    socket.on('register_user', (userId) => {
+        socket.join(userId); // Join own room for notifications/status
+        onlineUsers.set(userId, socket.id);
+        io.emit('user_status', { userId, status: 'online' });
+        console.log(`User ${userId} came online`);
+
+        // Send current online users to the new connection
+        const onlineList = Array.from(onlineUsers.keys());
+        socket.emit('online_users', onlineList);
+    });
+
+    socket.on('join_room', (room) => {
+        socket.join(room);
+        console.log(`User with ID: ${socket.id} joined room: ${room}`);
+    });
+
+    socket.on('send_message', (data) => {
+        // data.room is the conversationId usually, but we might want to emit to specific user too?
+        // Current logic: socket.to(data.room).emit...
+        // If data.room is a conversation ID, users must join that conversation room. 
+        // In MessagePage.jsx handleChatSelect joins `activeChat` (conversation ID).
+        // This is fine for messages.
+        socket.to(data.room).emit('receive_message', data);
+    });
+
+    socket.on('disconnect', () => {
+        let disconnectedUserId;
+        for (const [userId, socketId] of onlineUsers.entries()) {
+            if (socketId === socket.id) {
+                disconnectedUserId = userId;
+                break;
+            }
+        }
+        if (disconnectedUserId) {
+            onlineUsers.delete(disconnectedUserId);
+            io.emit('user_status', { userId: disconnectedUserId, status: 'offline' });
+            console.log(`User ${disconnectedUserId} went offline`);
+        }
+        console.log('User Disconnected', socket.id);
+    });
+});
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+app.use(morgan('dev'));
+
+// Disable caching for all API routes
+app.use((req, res, next) => {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    next();
+});
+
+// Make io accessible to routes
+app.set('io', io);
+
+// Debug Middleware
+app.use((req, res, next) => {
+    console.log(`🔍 [${new Date().toISOString()}] ${req.method} ${req.url}`);
+    next();
+});
+
+// Routes
+app.use('/api/auth', require('./routes/auth'));
+app.use('/api/users', require('./routes/users'));
+app.use('/api/posts', require('./routes/posts'));
+app.use('/api/jobs', require('./routes/jobs'));
+app.use('/api/messages', require('./routes/messages'));
+app.use('/api/debug', require('./routes/debug'));
+
+// Cron Jobs
+const cron = require('node-cron');
+const { cleanupOldMedia } = require('./services/cleanupService');
+
+// Schedule Cleanup: Runs every hour (0 * * * *)
+cron.schedule('0 * * * *', () => {
+    cleanupOldMedia();
+});
+// Run once on startup for safety/testing (optional, can be removed in prod)
+// cleanupOldMedia();
+
+app.get('/', (req, res) => {
+    res.send('Spotlight API is running');
+});
+
+// Error handling middleware
+app.use((err, req, res, next) => {
+    console.error(err.stack);
+    res.status(500).json({ error: 'Server Error', message: err.message });
+});
+
+server.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+
+    // Log registered routes for debugging
+    console.log("Registered Routes:");
+    app._router.stack.forEach(r => {
+        if (r.route && r.route.path) {
+            console.log(r.route.path);
+        } else if (r.name === 'router') {
+            // Middleware routers
+            const regexp = r.regexp.toString();
+            console.log(`Router: ${regexp}`);
+        }
+    });
+});

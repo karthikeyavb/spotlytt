@@ -3,12 +3,17 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import Button from '../components/Button';
 import { motion } from 'framer-motion';
+import { countryCodes } from '../constants/countryCodes';
 
 const RecruiterAccessPage = () => {
     const [formData, setFormData] = useState({
         name: '',
         company: '',
+        jobTitle: '',
+        companyPosition: '',
+        description: '',
         email: '',
+        countryCode: '+1',
         phone: ''
     });
 
@@ -48,15 +53,15 @@ const RecruiterAccessPage = () => {
                                 <ul className="space-y-3 md:space-y-4 text-base md:text-lg text-gray-700 inline-block text-left">
                                     <li className="flex items-center gap-3">
                                         <div className="w-6 h-6 md:w-8 md:h-8 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 font-bold shrink-0">✓</div>
-                                        Verified candidate profiles
+                                        Video & Audio first application
                                     </li>
                                     <li className="flex items-center gap-3">
                                         <div className="w-6 h-6 md:w-8 md:h-8 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 font-bold shrink-0">✓</div>
-                                        Video-first applications
+                                        Browse People with real skills
                                     </li>
                                     <li className="flex items-center gap-3">
                                         <div className="w-6 h-6 md:w-8 md:h-8 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 font-bold shrink-0">✓</div>
-                                        Direct networking access
+                                        Networking access
                                     </li>
                                 </ul>
                             </div>
@@ -70,7 +75,7 @@ const RecruiterAccessPage = () => {
                             className="lg:w-1/2 w-full max-w-md mt-8 lg:mt-0"
                         >
                             <div className="bg-white p-6 md:p-10 rounded-3xl shadow-xl border border-gray-100">
-                                <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center md:text-left">Request Early Access</h2>
+                                <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center md:text-left">Request Recruiter access</h2>
                                 <form onSubmit={handleSubmit} className="space-y-4 md:space-y-5">
                                     <div>
                                         <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
@@ -99,7 +104,43 @@ const RecruiterAccessPage = () => {
                                         />
                                     </div>
                                     <div>
-                                        <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">Work Email</label>
+                                        <label htmlFor="jobTitle" className="block text-sm font-medium text-gray-700 mb-1">Job title</label>
+                                        <input
+                                            type="text"
+                                            id="jobTitle"
+                                            name="jobTitle"
+                                            className="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all"
+                                            placeholder="e.g. Talent Acquisition Manager"
+                                            value={formData.jobTitle}
+                                            onChange={handleChange}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label htmlFor="companyPosition" className="block text-sm font-medium text-gray-700 mb-1">Company position</label>
+                                        <input
+                                            type="text"
+                                            id="companyPosition"
+                                            name="companyPosition"
+                                            className="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all"
+                                            placeholder="e.g. Hiring Manager"
+                                            value={formData.companyPosition}
+                                            onChange={handleChange}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                                        <textarea
+                                            id="description"
+                                            name="description"
+                                            rows="3"
+                                            className="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all resize-none"
+                                            placeholder="Tell us about your hiring needs..."
+                                            value={formData.description}
+                                            onChange={handleChange}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">Email</label>
                                         <input
                                             type="email"
                                             id="email"
@@ -112,26 +153,40 @@ const RecruiterAccessPage = () => {
                                         />
                                     </div>
                                     <div>
-                                        <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-1">Phone Number (Optional)</label>
-                                        <input
-                                            type="tel"
-                                            id="phone"
-                                            name="phone"
-                                            className="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all"
-                                            placeholder="+1 (555) 000-0000"
-                                            value={formData.phone}
-                                            onChange={handleChange}
-                                        />
+                                        <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-1">Contact Number (Optional)</label>
+                                        <div className="flex gap-2">
+                                            <select
+                                                name="countryCode"
+                                                value={formData.countryCode}
+                                                onChange={handleChange}
+                                                className="w-1/3 px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white"
+                                            >
+                                                {countryCodes.map((country, index) => (
+                                                    <option key={`${country.code}-${index}`} value={country.code}>
+                                                        {country.code} ({country.name})
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <input
+                                                type="tel"
+                                                id="phone"
+                                                name="phone"
+                                                className="w-2/3 px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all"
+                                                placeholder="555-000-0000"
+                                                value={formData.phone}
+                                                onChange={handleChange}
+                                            />
+                                        </div>
                                     </div>
 
                                     <Button
                                         type="submit"
                                         className="w-full py-3.5 md:py-4 text-lg font-bold bg-purple-600 hover:bg-purple-700 text-white shadow-lg mt-2"
                                     >
-                                        Request Access
+                                        Send
                                     </Button>
                                     <p className="text-xs text-gray-500 text-center mt-4">
-                                        By requesting access, you agree to our Terms of Service and Privacy Policy.
+                                        By requesting access, you agree to Spotytt's Terms of Service and Privacy Policy.
                                     </p>
                                 </form>
                             </div>

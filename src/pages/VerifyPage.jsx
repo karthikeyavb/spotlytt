@@ -1,36 +1,61 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { api } from '../services/api';
 import { Loader2 } from 'lucide-react';
 
 const VerifyPage = () => {
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
-    const { login } = useAuth();
+    const { login, register } = useAuth(); // Destructure register as well
     const [status, setStatus] = useState('verifying'); // verifying, success, error
 
     useEffect(() => {
-        const verifyToken = () => {
+        const verifyToken = async () => {
             const token = searchParams.get('token');
-            const pendingAuth = JSON.parse(localStorage.getItem('pending_auth'));
 
-            if (!token || !pendingAuth || pendingAuth.token !== token) {
+            if (!token) {
                 setStatus('error');
                 return;
             }
 
-            // Verify expiration (e.g., 10 minutes)
-            const now = new Date().getTime();
-            if (now - pendingAuth.timestamp > 10 * 60 * 1000) {
-                setStatus('expired');
-                return;
-            }
+            try {
+                // Call Server API to verify token
+                const result = await api.auth.verify(token);
 
-            // Success
-            login({ email: pendingAuth.email });
-            localStorage.removeItem('pending_auth');
-            setStatus('success');
-            setTimeout(() => navigate('/feed'), 1500);
+                if (result.user) {
+                    // Verification Successful
+                    // If we want to auto-login, we could, but we might not have the password here (magic link flow).
+                    // However, register stored the password hash.
+                    // Login might require password re-entry OR we issue a JWT from verify endpoint.
+                    // The current login flow requires password.
+                    // Implementation Plan said "redirect to login or auto-login".
+                    // Since we don't have the password here (unless we stored in localStorage, but we want to avoid relying on it),
+                    // let's redirect to AuthPage with a success message? 
+                    // OR, if we assume the user clicked the link in the same browser, we MIGHT have `pending_auth` still.
+
+                    // Helper: Check local storage just for auto-login convenience, but don't fail if missing.
+                    const pendingAuth = JSON.parse(localStorage.getItem('pending_auth'));
+                    if (pendingAuth && pendingAuth.email && pendingAuth.formData.password) {
+                        const loginRes = await login({ email: pendingAuth.email, password: pendingAuth.formData.password });
+                        if (loginRes.success) {
+                            localStorage.removeItem('pending_auth'); // Clear pending auth after successful login
+                            navigate('/');
+                            return;
+                        }
+                    }
+
+                    // Fallback: Redirect to Login
+                    setStatus('success');
+                    localStorage.removeItem('pending_auth'); // Clear pending auth even if auto-login failed or wasn't attempted
+                    setTimeout(() => navigate('/auth'), 2000);
+                } else {
+                    throw new Error(result.message || "Verification failed");
+                }
+            } catch (error) {
+                console.error("Verification callback failed", error);
+                setStatus('error');
+            }
         };
 
         verifyToken();

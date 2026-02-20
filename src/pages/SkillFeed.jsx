@@ -3,63 +3,121 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Heart, MessageCircle, Share2, Bookmark, UserPlus, Volume2, VolumeX, Play, MoreHorizontal, ArrowRight } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Button from '../components/Button';
+import { api } from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import { useNavigate } from 'react-router-dom';
 
 const SkillFeed = () => {
     const [muted, setMuted] = useState(true);
+    const [posts, setPosts] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const navigate = useNavigate();
 
+    useEffect(() => {
+        const fetchPosts = async () => {
+            try {
+                const data = await api.posts.getAll();
+                if (Array.isArray(data)) {
+                    // Filter out invalid posts and ensure user_id exists
+                    const validPosts = data.filter(p => {
+                        if (!p.user_id) {
+                            console.warn("Post missing user_id:", p);
+                            return false;
+                        }
+                        return true;
+                    });
+                    setPosts(validPosts);
+                }
+            } catch (error) {
+                console.error("Failed to fetch posts", error);
+            } finally {
+                setLoading(false);
+            }
+        };
 
-    // Mock posts data
-    const posts = [
-        {
-            id: 1,
-            user: "Alex Chen",
-            role: "Frontend Architect",
-            skill: "React Performance Optimization",
-            color: "bg-gradient-to-br from-[#4f46e5] to-[#7c3aed]", // Indigo to Violet
-            views: "1.2k",
-            likes: "120",
-            comments: "15",
-            description: "Stop using useEffect for everything! Here is how to optimize a heavy dashboard to render in under 50ms using composition patterns.",
-            tags: ["#ReactJS", "#Performance", "#Frontend"]
-        },
-        {
-            id: 2,
-            user: "Sarah Jones",
-            role: "Product Designer",
-            skill: "Accessibility Audit Walkthrough",
-            color: "bg-gradient-to-br from-[#db2777] to-[#e11d48]", // Pink to Rose
-            views: "850",
-            likes: "95",
-            comments: "8",
-            description: "Accessibility isn't just about compliance, it's about empathy. Watch how I navigate this fintech app using only a keyboard.",
-            tags: ["#A11y", "#Design", "#UX"]
-        },
-        {
-            id: 3,
-            user: "Mike Ross",
-            role: "Staff Backend Engineer",
-            skill: "Database Indexing Strategies",
-            color: "bg-gradient-to-br from-[#059669] to-[#0d9488]", // Emerald to Teal
-            views: "2.1k",
-            likes: "340",
-            comments: "42",
-            description: "B-Tree vs Hash Indexes? When to use which? Let's dive deep into Postgres internals for a minute to understand the trade-offs.",
-            tags: ["#Database", "#Backend", "#SystemDesign"]
-        },
-    ];
+        fetchPosts();
+    }, []);
 
     const [isVisible, setIsVisible] = useState(true);
     const [lastScrollY, setLastScrollY] = useState(0);
 
     const [selectedPost, setSelectedPost] = useState(null);
     const [commentInput, setCommentInput] = useState("");
+    const [comments, setComments] = useState([]);
+    const [isFollowing, setIsFollowing] = useState(false);
+    const { user } = useAuth();
 
-    // Mock comments data (could be part of post object in real app)
-    const mockComments = [
-        { id: 1, user: "David Kim", text: "This is exactly what I needed! Thanks for sharing.", time: "2h ago", avatar: "DK" },
-        { id: 2, user: "Emily Wang", text: "Could you elaborate more on the second point?", time: "5h ago", avatar: "EW" },
-        { id: 3, user: "James Wilson", text: "Great content as always 🔥", time: "1d ago", avatar: "JW" },
-    ];
+    useEffect(() => {
+        const fetchCommentsAndStatus = async () => {
+            if (selectedPost) {
+                try {
+                    // Fetch Comments
+                    const commentsData = await api.posts.getComments(selectedPost.id);
+                    setComments(commentsData);
+
+                    // Fetch Follow Status
+                    if (user && selectedPost.user_id && user.id !== selectedPost.user_id) {
+                        const statusData = await api.users.getFollowStatus(selectedPost.user_id, user.id);
+                        setIsFollowing(statusData.isFollowing);
+                    } else {
+                        setIsFollowing(false);
+                    }
+                } catch (error) {
+                    console.error("Failed to fetch details", error);
+                }
+            }
+        };
+        fetchCommentsAndStatus();
+    }, [selectedPost, user]);
+
+    const handleSubmitComment = async () => {
+        if (!commentInput.trim() || !user) return;
+
+        try {
+            await api.posts.addComment(selectedPost.id, user.id, commentInput);
+            const newComment = {
+                id: Date.now(), // Temp ID until refresh
+                text: commentInput,
+                user: user.full_name || 'You',
+                avatar: user.avatar_url,
+                time: "Just now"
+            };
+            setComments([...comments, newComment]);
+            setCommentInput("");
+        } catch (error) {
+            console.error("Failed to add comment", error);
+            alert("Failed to post comment");
+        }
+    };
+
+    const handleFollowToggle = async () => {
+        if (!user) return alert("Please login to follow users");
+        if (!selectedPost.user_id) return alert("Invalid user");
+        if (selectedPost.user_id === user.id) return;
+
+        try {
+            if (isFollowing) {
+                await api.users.unfollow(selectedPost.user_id, user.id);
+                setIsFollowing(false);
+            } else {
+                await api.users.follow(selectedPost.user_id, user.id);
+                setIsFollowing(true);
+            }
+        } catch (error) {
+            console.error("Failed to toggle follow", error);
+            alert("Failed to update follow status");
+        }
+    };
+
+    const navigateToProfile = (userId, e) => {
+        if (e) e.stopPropagation();
+        if (!userId) {
+            console.error("Attempted to navigate to profile with no user ID");
+            return;
+        }
+        console.log("Navigating to profile:", userId);
+        navigate(`/profile/${userId}`);
+    };
 
     useEffect(() => {
         const handleScroll = () => {
@@ -115,7 +173,10 @@ const SkillFeed = () => {
 
                             {/* Content Overlay */}
                             <div className="absolute inset-0 flex flex-col justify-end p-4">
-                                <div className="flex items-center gap-2 mb-2">
+                                <div
+                                    className="flex items-center gap-2 mb-2 cursor-pointer hover:opacity-80"
+                                    onClick={(e) => navigateToProfile(post.user_id, e)}
+                                >
                                     <div className="w-8 h-8 bg-white/10 backdrop-blur-md rounded-full flex items-center justify-center text-white font-bold text-xs border border-white/20">
                                         {post.user.charAt(0)}
                                     </div>
@@ -155,47 +216,7 @@ const SkillFeed = () => {
                             </div>
                         </div>
                     ))}
-                    {/* Duplicate posts for demo purposes */}
-                    {[...posts, ...posts, ...posts].map((post, index) => (
-                        <div
-                            key={`${post.id}-duplicate-${index}`}
-                            onClick={() => setSelectedPost(post)}
-                            className="relative aspect-[3/4] bg-gray-900 rounded-2xl overflow-hidden shadow-lg group cursor-pointer hover:scale-[1.02] transition-transform duration-200"
-                        >
-                            <div className={`absolute inset-0 ${post.color} flex items-center justify-center`}>
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20" />
-                            </div>
-                            <div className="absolute inset-0 flex flex-col justify-end p-4">
-                                <div className="flex items-center gap-2 mb-2">
-                                    <div className="w-8 h-8 bg-white/10 backdrop-blur-md rounded-full flex items-center justify-center text-white font-bold text-xs border border-white/20">
-                                        {post.user.charAt(0)}
-                                    </div>
-                                    <span className="text-white text-sm font-medium drop-shadow-md">{post.user}</span>
-                                </div>
-                                <h3 className="text-white text-lg font-bold leading-tight mb-2 drop-shadow-md line-clamp-2">
-                                    {post.skill}
-                                </h3>
-                                <div className="flex flex-wrap gap-1 mb-3">
-                                    {post.tags.slice(0, 2).map(tag => (
-                                        <span key={tag} className="bg-white/20 backdrop-blur-md px-2 py-0.5 rounded text-[10px] text-white font-medium">
-                                            {tag}
-                                        </span>
-                                    ))}
-                                </div>
-                                <div className="flex items-center gap-4 text-white/80 text-xs">
-                                    <div className="flex items-center gap-1">
-                                        <Heart size={14} /> {post.likes}
-                                    </div>
-                                    <div className="flex items-center gap-1">
-                                        <MessageCircle size={14} /> {post.comments}
-                                    </div>
-                                    <div className="flex items-center gap-1">
-                                        <Play size={14} /> {post.views}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    ))}
+
                 </div>
             </div>
 
@@ -226,17 +247,22 @@ const SkillFeed = () => {
 
                             {/* Left Side: Video Player */}
                             <div className={`w-full md:w-[65%] h-full ${selectedPost.color} relative flex items-center justify-center bg-gray-900`}>
-                                <div className="text-white text-center">
-                                    <motion.div
-                                        initial={{ scale: 0.8, opacity: 0 }}
-                                        animate={{ scale: 1, opacity: 1 }}
-                                        transition={{ duration: 0.5, repeat: Infinity, repeatType: "reverse" }}
-                                        className="w-24 h-24 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center ring-1 ring-white/50 shadow-2xl mx-auto mb-4"
-                                    >
-                                        <Play size={40} className="text-white fill-white ml-2" />
-                                    </motion.div>
-                                    <p className="font-bold text-xl opacity-80">Video Player Placeholder</p>
-                                </div>
+                                {selectedPost.media_type === 'video' || (selectedPost.media_url && !selectedPost.media_url.endsWith('.webm')) ? (
+                                    <video
+                                        src={selectedPost.media_url || selectedPost.video_url}
+                                        controls
+                                        autoPlay
+                                        className="w-full h-full object-contain"
+                                    />
+                                ) : (
+                                    /* Audio Placeholder or Audio Player */
+                                    <div className="text-white text-center">
+                                        <div className="w-24 h-24 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center ring-1 ring-white/50 shadow-2xl mx-auto mb-4">
+                                            <Volume2 size={40} className="text-white" />
+                                        </div>
+                                        <audio src={selectedPost.media_url} controls className="mt-4" />
+                                    </div>
+                                )}
                                 <div className="absolute bottom-8 left-8 right-8">
                                     <div className="bg-white/10 backdrop-blur-md p-4 rounded-xl border border-white/20">
                                         <h2 className="text-2xl font-bold text-white mb-2">{selectedPost.skill}</h2>
@@ -251,17 +277,33 @@ const SkillFeed = () => {
                                 <div className="p-6 border-b border-gray-100">
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center gap-3">
-                                            <div className="w-12 h-12 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center font-bold text-lg">
+                                            <div
+                                                className="w-12 h-12 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center font-bold text-lg cursor-pointer"
+                                                onClick={() => navigateToProfile(selectedPost.user_id)}
+                                            >
                                                 {selectedPost.user.charAt(0)}
                                             </div>
                                             <div>
-                                                <h3 className="font-bold text-gray-900">{selectedPost.user}</h3>
+                                                <h3
+                                                    className="font-bold text-gray-900 cursor-pointer hover:underline"
+                                                    onClick={() => navigateToProfile(selectedPost.user_id)}
+                                                >
+                                                    {selectedPost.user}
+                                                </h3>
                                                 <p className="text-xs text-gray-500">{selectedPost.role}</p>
                                             </div>
                                         </div>
-                                        <button className="px-4 py-1.5 bg-black text-white text-sm font-semibold rounded-full hover:bg-gray-800 transition-colors">
-                                            Follow
-                                        </button>
+                                        {user && user.id !== selectedPost.user_id && (
+                                            <button
+                                                onClick={handleFollowToggle}
+                                                className={`px-4 py-1.5 text-sm font-semibold rounded-full transition-colors ${isFollowing
+                                                        ? 'bg-gray-100 text-gray-800 hover:bg-gray-200'
+                                                        : 'bg-black text-white hover:bg-gray-800'
+                                                    }`}
+                                            >
+                                                {isFollowing ? 'Following' : 'Follow'}
+                                            </button>
+                                        )}
                                     </div>
                                     <div className="flex gap-4 mt-6 text-sm text-gray-600">
                                         <div className="flex items-center gap-1">
@@ -281,11 +323,11 @@ const SkillFeed = () => {
 
                                 {/* Comments List */}
                                 <div className="flex-grow overflow-y-auto p-6 space-y-6">
-                                    <h4 className="font-bold text-gray-900 mb-4">Comments ({mockComments.length})</h4>
-                                    {mockComments.map(comment => (
+                                    <h4 className="font-bold text-gray-900 mb-4">Comments ({comments.length})</h4>
+                                    {comments.map(comment => (
                                         <div key={comment.id} className="flex gap-3">
-                                            <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center text-xs font-bold text-gray-500 shrink-0">
-                                                {comment.avatar}
+                                            <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center text-xs font-bold text-gray-500 shrink-0 overflow-hidden">
+                                                {comment.avatar ? <img src={comment.avatar} alt="u" className="w-full h-full object-cover" /> : comment.user.charAt(0)}
                                             </div>
                                             <div>
                                                 <div className="flex items-baseline gap-2">
@@ -314,7 +356,11 @@ const SkillFeed = () => {
                                             placeholder="Add a comment..."
                                             className="flex-grow px-4 py-2.5 bg-white border border-gray-200 rounded-full focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 text-sm"
                                         />
-                                        <button className={`p-2 rounded-full transition-colors ${commentInput.trim() ? 'text-purple-600 hover:bg-purple-50' : 'text-gray-400 cursor-not-allowed'}`}>
+                                        <button
+                                            onClick={handleSubmitComment}
+                                            disabled={!commentInput.trim()}
+                                            className={`p-2 rounded-full transition-colors ${commentInput.trim() ? 'text-purple-600 hover:bg-purple-50' : 'text-gray-400 cursor-not-allowed'}`}
+                                        >
                                             <ArrowRight size={20} />
                                         </button>
                                     </div>

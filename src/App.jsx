@@ -12,6 +12,10 @@ import SettingsPage from './pages/SettingsPage';
 import VerifyPage from './pages/VerifyPage';
 import ContactPage from './pages/ContactPage';
 import RecruiterAccessPage from './pages/RecruiterAccessPage';
+import TermsPage from './pages/TermsPage';
+import PeoplePage from './pages/PeoplePage';
+import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
+import FAQPage from './pages/FAQPage';
 
 import ScrollToTop from './components/ScrollToTop';
 
@@ -28,11 +32,15 @@ function App() {
           <Route path="/jobs" element={<JobPage />} />
           <Route path="/messages" element={<MessagePage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/profile/:id" element={<ProfilePage />} />
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/recruiter-access" element={<RecruiterAccessPage />} />
-
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/people" element={<PeoplePage />} />
+          <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/faq" element={<FAQPage />} />
         </Routes>
       </Router>
     </AuthProvider>

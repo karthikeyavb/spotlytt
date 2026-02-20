@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { api } from '../services/api';
 
 const AuthContext = createContext();
 
@@ -19,18 +20,35 @@ export const AuthProvider = ({ children }) => {
         setLoading(false);
     }, []);
 
-    const login = (userData) => {
-        // Simulate API call/Login
-        const mockUser = {
-            id: '123',
-            name: userData.name || 'John Doe',
-            email: userData.email,
-            avatar: 'JD',
-            skills: ['Python', 'Django', 'FastAPI', 'AWS', 'Docker', 'Kubernetes', 'PostgreSQL'],
-            ...userData
-        };
-        setUser(mockUser);
-        localStorage.setItem('spotlight_user', JSON.stringify(mockUser));
+    const login = async (credentials) => {
+        try {
+            const data = await api.auth.login(credentials);
+            if (data.user) {
+                setUser(data.user);
+                localStorage.setItem('spotlight_user', JSON.stringify(data.user));
+                return { success: true };
+            } else {
+                return { success: false, error: data.message || 'Login failed' };
+            }
+        } catch (error) {
+            console.error(error);
+            return { success: false, error: 'Network error' };
+        }
+    };
+
+    const register = async (userData) => {
+        try {
+            const data = await api.auth.register(userData);
+            if (data.user) {
+                // Optionally auto-login or just return success
+                return { success: true };
+            } else {
+                return { success: false, error: data.message || 'Registration failed' };
+            }
+        } catch (error) {
+            console.error(error);
+            return { success: false, error: 'Network error' };
+        }
     };
 
     const logout = () => {
@@ -38,15 +56,26 @@ export const AuthProvider = ({ children }) => {
         localStorage.removeItem('spotlight_user');
     };
 
-    const updateUser = (updates) => {
+    const updateUser = async (updates) => {
+        // Optimistic update
         const updatedUser = { ...user, ...updates };
         setUser(updatedUser);
         localStorage.setItem('spotlight_user', JSON.stringify(updatedUser));
+
+        // Sync with backend
+        if (user && user.id) {
+            try {
+                await api.users.updateProfile(user.id, updates);
+            } catch (error) {
+                console.error("Failed to sync profile update", error);
+            }
+        }
     };
 
     const value = {
         user,
         login,
+        register,
         logout,
         updateUser,
         loading
