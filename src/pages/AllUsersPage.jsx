@@ -5,6 +5,7 @@ import Button from '../components/Button';
 import { useAuth } from '../context/AuthContext';
 import { UserPlus, UserCheck, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { getInitials } from '../utils/avatarUtils';
 
 const AllUsersPage = () => {
     const { user } = useAuth();
@@ -91,12 +92,12 @@ const AllUsersPage = () => {
                         return (
                             <div key={targetUser.id} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4 transition-all hover:shadow-md">
                                 <Link to={`/profile/${targetUser.id}`} className="shrink-0">
-                                    <div className="w-16 h-16 rounded-full overflow-hidden bg-gray-200">
-                                        <img
-                                            src={targetUser.avatar_url || "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&q=80"}
-                                            alt={targetUser.full_name}
-                                            className="w-full h-full object-cover"
-                                        />
+                                    <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-[var(--primary)] object-cover bg-purple-100 flex items-center justify-center text-purple-600 font-bold text-xl">
+                                        {targetUser.avatar_url ? (
+                                            <img src={targetUser.avatar_url} alt={targetUser.full_name || 'User'} className="w-full h-full object-cover" />
+                                        ) : (
+                                            getInitials(targetUser)
+                                        )}
                                     </div>
                                 </Link>
 
@@ -112,10 +113,10 @@ const AllUsersPage = () => {
                                     <Button
                                         onClick={() => handleFollow(targetUser)}
                                         className={`shrink-0 px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-colors ${isFollowing
-                                                ? 'bg-gray-100 text-gray-800 hover:bg-red-50 hover:text-red-600'
-                                                : isPending
-                                                    ? 'bg-yellow-50 text-yellow-700 border border-yellow-200'
-                                                    : 'bg-purple-600 text-white hover:bg-purple-700'
+                                            ? 'bg-gray-100 text-gray-800 hover:bg-red-50 hover:text-red-600'
+                                            : isPending
+                                                ? 'bg-yellow-50 text-yellow-700 border border-yellow-200'
+                                                : 'bg-purple-600 text-white hover:bg-purple-700'
                                             }`}
                                     >
                                         {isFollowing ? (

@@ -20,7 +20,6 @@ const AuthPage = () => {
         email: '',
         password: '',
         location: '',
-        age: '',
         headline: '',
         bio: '',
         skills: '',
@@ -161,7 +160,12 @@ const AuthPage = () => {
                     animate={{ opacity: 1, y: 0 }}
                     className="bg-white p-6 md:p-8 rounded-2xl shadow-xl w-full max-w-lg"
                 >
-                    <h2 className="text-2xl font-bold text-center mb-6 text-gray-900">Welcome to Spotlytt</h2>
+                    <div className="text-center mb-8">
+                        <h2 className="text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-[var(--primary)] via-purple-500 to-pink-500 tracking-tight drop-shadow-sm">
+                            Welcome to Spotlytt
+                        </h2>
+                        {/* <p className="text-gray-500 mt-2 text-sm font-medium">Join the community of real skills</p> */}
+                    </div>
                     <AnimatePresence mode="wait">
                         {/* TABS */}
                         {step <= 3 && (
@@ -244,23 +248,12 @@ const AuthPage = () => {
                                         required
                                     />
                                     <div className="flex gap-4">
-                                        <div className="flex-grow">
+                                        <div className="flex-grow w-full">
                                             <Input
                                                 label="Location"
                                                 name="location"
                                                 placeholder="City, Country"
                                                 value={formData.location}
-                                                onChange={handleChange}
-                                                required
-                                            />
-                                        </div>
-                                        <div className="w-1/3">
-                                            <Input
-                                                label="Age"
-                                                name="age"
-                                                type="number"
-                                                placeholder="Age"
-                                                value={formData.age}
                                                 onChange={handleChange}
                                                 required
                                             />

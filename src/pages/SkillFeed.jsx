@@ -1,16 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Heart, MessageCircle, Share2, Bookmark, UserPlus, Volume2, VolumeX, Play, MoreHorizontal, ArrowRight } from 'lucide-react';
+import { MessageCircle, Bookmark, UserPlus, Volume2, VolumeX, Play, MoreHorizontal, ArrowRight, Trash2 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Button from '../components/Button';
+import ConfirmModal from '../components/ConfirmModal';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { getInitials } from '../utils/avatarUtils';
 
 const SkillFeed = () => {
     const [muted, setMuted] = useState(true);
     const [posts, setPosts] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [deleteConfirm, setDeleteConfirm] = useState({ open: false, postId: null });
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -78,7 +81,8 @@ const SkillFeed = () => {
             const newComment = {
                 id: Date.now(), // Temp ID until refresh
                 text: commentInput,
-                user: user.full_name || 'You',
+                user: user.full_name || user.name || 'You',
+                userObj: user,
                 avatar: user.avatar_url,
                 time: "Just now"
             };
@@ -117,6 +121,24 @@ const SkillFeed = () => {
         }
         console.log("Navigating to profile:", userId);
         navigate(`/profile/${userId}`);
+    };
+
+    const handleDeletePost = (postId, e) => {
+        if (e) e.stopPropagation();
+        setDeleteConfirm({ open: true, postId });
+    };
+
+    const confirmDeletePost = async () => {
+        const postId = deleteConfirm.postId;
+        if (!postId || !user) return;
+        try {
+            await api.posts.delete(postId, user.id);
+            setPosts(prev => prev.filter(p => p.id !== postId));
+            setSelectedPost(null);
+        } catch (error) {
+            console.error("Failed to delete post", error);
+            alert(`Failed to delete post: ${error.message}`);
+        }
     };
 
     useEffect(() => {
@@ -163,52 +185,65 @@ const SkillFeed = () => {
                     {posts.map((post) => (
                         <div
                             key={post.id}
-                            onClick={() => setSelectedPost(post)}
+                            onClick={() => {
+                                setSelectedPost(post);
+                                // Increment view count
+                                api.posts.incrementViews(post.id).catch(err => console.error('Failed to increment views', err));
+                            }}
                             className="relative aspect-[3/4] bg-gray-900 rounded-2xl overflow-hidden shadow-lg group cursor-pointer hover:scale-[1.02] transition-transform duration-200"
                         >
-                            {/* Video Background Placeholder */}
-                            <div className={`absolute inset-0 ${post.color} flex items-center justify-center`}>
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20" />
-                            </div>
+                            {/* Video/Media Background */}
+                            {(post.media_url || post.video_url) && (post.media_type === 'video' || post.description !== 'audio_only') ? (
+                                <video
+                                    src={post.media_url || post.video_url}
+                                    muted
+                                    loop
+                                    preload="metadata"
+                                    onMouseEnter={e => e.target.play()}
+                                    onMouseLeave={e => { e.target.pause(); e.target.currentTime = 0; }}
+                                    className="absolute inset-0 w-full h-full object-cover"
+                                />
+                            ) : (
+                                <div className={`absolute inset-0 bg-gradient-to-br from-purple-600 to-indigo-700 flex items-center justify-center`}>
+                                    <Volume2 size={48} className="text-white/40" />
+                                </div>
+                            )}
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20" />
+
+                            {/* Delete Button for own posts */}
+                            {user && post.user_id === user.id && (
+                                <button
+                                    onClick={(e) => handleDeletePost(post.id, e)}
+                                    className="absolute top-3 right-3 p-2 bg-black/40 hover:bg-red-500 backdrop-blur-md rounded-full text-white/70 hover:text-white transition-all z-30 opacity-0 group-hover:opacity-100"
+                                    title="Delete Post"
+                                >
+                                    <Trash2 size={16} />
+                                </button>
+                            )}
 
                             {/* Content Overlay */}
                             <div className="absolute inset-0 flex flex-col justify-end p-4">
-                                <div
-                                    className="flex items-center gap-2 mb-2 cursor-pointer hover:opacity-80"
-                                    onClick={(e) => navigateToProfile(post.user_id, e)}
-                                >
-                                    <div className="w-8 h-8 bg-white/10 backdrop-blur-md rounded-full flex items-center justify-center text-white font-bold text-xs border border-white/20">
-                                        {post.user.charAt(0)}
-                                    </div>
-                                    <span className="text-white text-sm font-medium drop-shadow-md">{post.user}</span>
-                                </div>
-
                                 <h3 className="text-white text-lg font-bold leading-tight mb-2 drop-shadow-md line-clamp-2">
-                                    {post.skill}
+                                    {post.title || post.skill_category || 'Untitled'}
                                 </h3>
 
-                                <div className="flex flex-wrap gap-1 mb-3">
-                                    {post.tags.slice(0, 2).map(tag => (
-                                        <span key={tag} className="bg-white/20 backdrop-blur-md px-2 py-0.5 rounded text-[10px] text-white font-medium">
-                                            {tag}
-                                        </span>
-                                    ))}
-                                </div>
+                                {post.skill_category && (
+                                    <span className="bg-purple-600 px-3 py-1 rounded-full text-[11px] text-white font-bold mb-2 w-fit shadow-md">
+                                        {post.skill_category}
+                                    </span>
+                                )}
 
                                 <div className="flex items-center gap-4 text-white/80 text-xs">
                                     <div className="flex items-center gap-1">
-                                        <Heart size={14} /> {post.likes}
+                                        <Play size={14} /> {post.views_count || post.views || 0}
                                     </div>
                                     <div className="flex items-center gap-1">
-                                        <MessageCircle size={14} /> {post.comments}
-                                    </div>
-                                    <div className="flex items-center gap-1">
-                                        <Play size={14} /> {post.views}
+                                        <MessageCircle size={14} /> {post.comments_count || post.comments || 0}
                                     </div>
                                 </div>
                             </div>
 
-                            {/* Hover Overlay for more actions */}
+                            {/* Hover Overlay */}
                             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                                 <button className="bg-white/20 backdrop-blur-md p-3 rounded-full text-white hover:bg-white/30 transition-colors">
                                     <Play size={32} fill="currentColor" />
@@ -216,7 +251,6 @@ const SkillFeed = () => {
                             </div>
                         </div>
                     ))}
-
                 </div>
             </div>
 
@@ -278,10 +312,14 @@ const SkillFeed = () => {
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center gap-3">
                                             <div
-                                                className="w-12 h-12 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center font-bold text-lg cursor-pointer"
+                                                className="w-12 h-12 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center font-bold text-lg cursor-pointer overflow-hidden border border-purple-200"
                                                 onClick={() => navigateToProfile(selectedPost.user_id)}
                                             >
-                                                {selectedPost.user.charAt(0)}
+                                                {selectedPost.avatar || selectedPost.user_avatar ? (
+                                                    <img src={selectedPost.avatar || selectedPost.user_avatar} alt="Profile" className="w-full h-full object-cover" />
+                                                ) : (
+                                                    getInitials({ name: selectedPost.user })
+                                                )}
                                             </div>
                                             <div>
                                                 <h3
@@ -297,8 +335,8 @@ const SkillFeed = () => {
                                             <button
                                                 onClick={handleFollowToggle}
                                                 className={`px-4 py-1.5 text-sm font-semibold rounded-full transition-colors ${isFollowing
-                                                        ? 'bg-gray-100 text-gray-800 hover:bg-gray-200'
-                                                        : 'bg-black text-white hover:bg-gray-800'
+                                                    ? 'bg-gray-100 text-gray-800 hover:bg-gray-200'
+                                                    : 'bg-black text-white hover:bg-gray-800'
                                                     }`}
                                             >
                                                 {isFollowing ? 'Following' : 'Follow'}
@@ -307,16 +345,8 @@ const SkillFeed = () => {
                                     </div>
                                     <div className="flex gap-4 mt-6 text-sm text-gray-600">
                                         <div className="flex items-center gap-1">
-                                            <Heart size={18} className="text-red-500" />
-                                            <span className="font-bold text-gray-900">{selectedPost.likes}</span> likes
-                                        </div>
-                                        <div className="flex items-center gap-1">
                                             <Play size={18} className="text-gray-500" />
                                             <span className="font-bold text-gray-900">{selectedPost.views}</span> views
-                                        </div>
-                                        <div className="flex items-center gap-1">
-                                            <Share2 size={18} className="text-gray-500" />
-                                            <span className="font-bold text-gray-900">Share</span>
                                         </div>
                                     </div>
                                 </div>
@@ -327,7 +357,7 @@ const SkillFeed = () => {
                                     {comments.map(comment => (
                                         <div key={comment.id} className="flex gap-3">
                                             <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center text-xs font-bold text-gray-500 shrink-0 overflow-hidden">
-                                                {comment.avatar ? <img src={comment.avatar} alt="u" className="w-full h-full object-cover" /> : comment.user.charAt(0)}
+                                                {comment.avatar ? <img src={comment.avatar} alt="u" className="w-full h-full object-cover" /> : (comment.userObj ? getInitials(comment.userObj) : getInitials({ name: comment.user }))}
                                             </div>
                                             <div>
                                                 <div className="flex items-baseline gap-2">
@@ -337,9 +367,6 @@ const SkillFeed = () => {
                                                 <p className="text-sm text-gray-600 mt-0.5 leading-relaxed">{comment.text}</p>
                                                 <div className="flex items-center gap-4 mt-2 text-xs text-gray-400">
                                                     <button className="hover:text-gray-600">Reply</button>
-                                                    <button className="hover:text-red-500 flex items-center gap-1">
-                                                        <Heart size={10} /> Like
-                                                    </button>
                                                 </div>
                                             </div>
                                         </div>
@@ -370,6 +397,17 @@ const SkillFeed = () => {
                     </div>
                 )}
             </AnimatePresence>
+
+            {/* Delete Confirmation Modal */}
+            <ConfirmModal
+                isOpen={deleteConfirm.open}
+                onClose={() => setDeleteConfirm({ open: false, postId: null })}
+                onConfirm={confirmDeletePost}
+                title="Delete this post?"
+                message="This will permanently remove this video from both the explore feed and your profile. This action cannot be undone."
+                confirmText="Yes, Delete"
+                cancelText="No, Keep it"
+            />
         </div>
     );
 };

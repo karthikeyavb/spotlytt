@@ -1,4 +1,5 @@
 const supabase = require('../config/supabase');
+const { createAndEmitNotification } = require('./notificationController');
 
 exports.getConversations = async (req, res) => {
     try {
@@ -81,14 +82,31 @@ exports.sendMessage = async (req, res) => {
         if (error) throw error;
 
         // Update conversation last_message_at
-        await supabase
+        const { data: conv } = await supabase
             .from('conversations')
             .update({ last_message_at: new Date() })
-            .eq('id', conversationId);
+            .eq('id', conversationId)
+            .select()
+            .single();
 
-        // Emit Socket Event
+        // Emit Socket Event for message
         const io = req.app.get('io');
         io.to(conversationId).emit('receive_message', message);
+
+        // Notify recipient
+        if (conv) {
+            const recipientId = conv.participant1_id === senderId ? conv.participant2_id : conv.participant1_id;
+            const { data: sender } = await supabase.from('users').select('full_name').eq('id', senderId).single();
+            await createAndEmitNotification(
+                io,
+                recipientId,
+                'message',
+                'New Message',
+                `${sender?.full_name || 'Someone'} sent you a new message`,
+                senderId,
+                conversationId
+            );
+        }
 
         res.status(201).json(message);
     } catch (err) {

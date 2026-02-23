@@ -1,4 +1,5 @@
 const supabase = require('../config/supabase');
+const { createAndEmitNotification } = require('./notificationController');
 
 exports.getAllPosts = async (req, res) => {
     try {
@@ -73,13 +74,55 @@ exports.createPost = async (req, res) => {
                     media_type: req.body.mediaType || 'video',
                     media_url: req.body.mediaUrl,
                     video_url: req.body.mediaUrl, // Keep for backward compatibility
-                    location: req.body.location
+                    location: req.body.location,
+                    duration: req.body.duration || null,
+                    file_size: req.body.fileSize || null
                 }
             ])
             .select()
             .single();
 
         if (error) throw error;
+
+        // Increment media count
+        const mediaType = req.body.mediaType || 'video';
+        const { data: userRecord } = await supabase.from('users').select('videos_count, audios_count').eq('id', userId).single();
+
+        const updateCountObj = {};
+        if (mediaType === 'video') {
+            updateCountObj.videos_count = (userRecord?.videos_count || 0) + 1;
+        } else if (mediaType === 'audio') {
+            updateCountObj.audios_count = (userRecord?.audios_count || 0) + 1;
+        }
+
+        if (Object.keys(updateCountObj).length > 0) {
+            await supabase.from('users').update(updateCountObj).eq('id', userId);
+        }
+
+        // Fetch poster details
+        const { data: poster } = await supabase.from('users').select('full_name').eq('id', userId).single();
+
+        // Notify all followers
+        const { data: followers } = await supabase
+            .from('follows')
+            .select('follower_id')
+            .eq('following_id', userId)
+            .eq('status', 'accepted');
+
+        if (followers && followers.length > 0) {
+            const io = req.app.get('io');
+            for (const f of followers) {
+                await createAndEmitNotification(
+                    io,
+                    f.follower_id,
+                    'post',
+                    'New Skill Video',
+                    `${poster?.full_name || 'Someone you follow'} uploaded a new skill video`,
+                    userId,
+                    post.id
+                );
+            }
+        }
 
         res.status(201).json(post);
     } catch (err) {
@@ -150,7 +193,6 @@ exports.deletePost = async (req, res) => {
         }
 
         // 2. Verify ownership (unless admin)
-        // Ensure post.user_id and userId are compared correctly (both strings or both authorized types)
         if (String(post.user_id) !== String(userId)) {
             return res.status(403).json({ message: 'Unauthorized: You can only delete your own posts' });
         }
@@ -158,34 +200,30 @@ exports.deletePost = async (req, res) => {
         // 3. Delete from Storage if media_url exists
         if (post.media_url) {
             try {
-                // Better path extraction: matches ".../media/<PATH>"
-                // Assumes bucket name is 'media' as reflected in the URL
-                const match = post.media_url.match(/\/media\/(.+)$/);
+                // Extract file path from the Supabase storage URL
+                let filePath = null;
+                const url = post.media_url;
 
-                if (match && match[1]) {
-                    let filePath = match[1];
-                    // Handle query params
+                const mediaMatch = url.match(/\/media\/(.+)$/);
+                if (mediaMatch && mediaMatch[1]) {
+                    filePath = mediaMatch[1];
                     if (filePath.includes('?')) filePath = filePath.split('?')[0];
-
                     filePath = decodeURIComponent(filePath);
 
-                    console.log(`Attempting to delete file: ${filePath}`);
-
-                    const { error } = await supabase.storage
+                    const { data: removeData, error: removeError } = await supabase.storage
                         .from('media')
                         .remove([filePath]);
 
-                    if (error) {
-                        console.error("Storage delete error:", error);
+                    if (removeError) {
+                        // Silent error or console.error for storage
                     } else {
-                        console.log("Storage delete success for:", filePath);
+                        // Success
                     }
-                } else {
-                    console.warn("Could not extract file path from URL:", post.media_url);
                 }
             } catch (storageErr) {
-                console.warn("Storage delete exception:", storageErr);
             }
+        } else {
+            // No media_url
         }
 
         // 4. Delete from Database
@@ -194,11 +232,27 @@ exports.deletePost = async (req, res) => {
             .delete()
             .eq('id', postId);
 
-        if (deleteError) throw deleteError;
+        if (deleteError) {
+            throw deleteError;
+        }
+
+        // Decrement media count
+        const mediaType = post.media_type || 'video';
+        const { data: userRecord } = await supabase.from('users').select('videos_count, audios_count').eq('id', userId).single();
+
+        const updateCountObj = {};
+        if (mediaType === 'video') {
+            updateCountObj.videos_count = Math.max((userRecord?.videos_count || 0) - 1, 0);
+        } else if (mediaType === 'audio') {
+            updateCountObj.audios_count = Math.max((userRecord?.audios_count || 0) - 1, 0);
+        }
+
+        if (Object.keys(updateCountObj).length > 0) {
+            await supabase.from('users').update(updateCountObj).eq('id', userId);
+        }
 
         res.json({ success: true, message: 'Post deleted successfully' });
     } catch (err) {
-        console.error("Delete Post Error:", err);
         res.status(500).json({ message: `Server error: ${err.message}` });
     }
 };
@@ -264,9 +318,55 @@ exports.addComment = async (req, res) => {
 
         if (error) throw error;
 
+        // Notify post owner
+        const { data: post } = await supabase.from('posts').select('user_id').eq('id', postId).single();
+        if (post && post.user_id !== userId) {
+            const { data: commenter } = await supabase.from('users').select('full_name').eq('id', userId).single();
+            const io = req.app.get('io');
+            await createAndEmitNotification(
+                io,
+                post.user_id,
+                'comment',
+                'New Comment',
+                `${commenter?.full_name || 'Someone'} commented on your post`,
+                userId,
+                postId
+            );
+        }
+
         res.status(201).json(data);
     } catch (err) {
         console.error("Add Comment Error:", err);
+        res.status(500).json({ message: 'Server error: ' + err.message });
+    }
+};
+
+exports.incrementViews = async (req, res) => {
+    try {
+        const { postId } = req.params;
+
+        // Fetch current views_count
+        const { data: post, error: fetchError } = await supabase
+            .from('posts')
+            .select('views_count')
+            .eq('id', postId)
+            .single();
+
+        if (fetchError || !post) {
+            return res.status(404).json({ message: 'Post not found' });
+        }
+
+        // Increment
+        const { error: updateError } = await supabase
+            .from('posts')
+            .update({ views_count: (post.views_count || 0) + 1 })
+            .eq('id', postId);
+
+        if (updateError) throw updateError;
+
+        res.json({ success: true, views_count: (post.views_count || 0) + 1 });
+    } catch (err) {
+        console.error('Increment Views Error:', err);
         res.status(500).json({ message: 'Server error: ' + err.message });
     }
 };

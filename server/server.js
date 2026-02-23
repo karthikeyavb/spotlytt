@@ -91,8 +91,22 @@ app.use((req, res, next) => {
 app.set('io', io);
 
 // Debug Middleware
+const fs = require('fs');
+const path = require('path');
+const debugLog = path.join(__dirname, 'debug.log');
+console.log('Log file path:', debugLog);
+console.log('Current directory:', process.cwd());
+console.log('__dirname:', __dirname);
+
 app.use((req, res, next) => {
-    console.log(`🔍 [${new Date().toISOString()}] ${req.method} ${req.url}`);
+    const timestamp = new Date().toISOString();
+    const logMsg = `[${timestamp}] ${req.method} ${req.url}\n`;
+    try {
+        fs.appendFileSync(debugLog, logMsg);
+    } catch (e) {
+        console.error('Failed to write to debug.log:', e.message);
+    }
+    console.log(`🔍 ${logMsg.trim()}`);
     next();
 });
 
@@ -103,15 +117,14 @@ app.use('/api/posts', require('./routes/posts'));
 app.use('/api/jobs', require('./routes/jobs'));
 app.use('/api/messages', require('./routes/messages'));
 app.use('/api/debug', require('./routes/debug'));
+app.use('/api/account', require('./routes/account'));
+app.use('/api/notifications', require('./routes/notifications'));
 
 // Cron Jobs
 const cron = require('node-cron');
-const { cleanupOldMedia } = require('./services/cleanupService');
+// Cleanup service removed as per user request for immediate deletion only
 
-// Schedule Cleanup: Runs every hour (0 * * * *)
-cron.schedule('0 * * * *', () => {
-    cleanupOldMedia();
-});
+// Schedule Cleanup removed
 // Run once on startup for safety/testing (optional, can be removed in prod)
 // cleanupOldMedia();
 

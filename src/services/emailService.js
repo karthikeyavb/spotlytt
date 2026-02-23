@@ -1,9 +1,9 @@
 import emailjs from '@emailjs/browser';
 
 // Replace with your actual EmailJS credentials
-const SERVICE_ID = 'service_bltqmj5';
-const TEMPLATE_ID = 'template_t5m8u8u';
-const PUBLIC_KEY = '3ZgwaSgyktvUhS6R3';
+const SERVICE_ID = 'service_alp321d';
+const TEMPLATE_ID = 'template_mbpl09b';
+const PUBLIC_KEY = '-pl_QddVMHXOgybF9';
 
 export const sendLoginLink = async (email, link) => {
     try {

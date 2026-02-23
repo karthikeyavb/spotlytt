@@ -16,6 +16,9 @@ router.post('/:postId/like', postController.likePost);
 router.get('/:postId/comments', postController.getComments);
 router.post('/:postId/comments', postController.addComment);
 
+// Increment views
+router.post('/:postId/view', postController.incrementViews);
+
 // Delete a post
 router.delete('/:postId', postController.deletePost);
 

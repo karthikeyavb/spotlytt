@@ -427,12 +427,12 @@ const LandingPage = () => {
             </section>
 
             {/* CTA */}
-            <section className="py-12 md:py-20 bg-white relative overflow-hidden ">
+            <section className="pt-12 md:pt-16 pb-3 bg-white relative overflow-hidden ">
                 <div className="w-full px-2 md:px-4 ">
                     <motion.div
                         initial={{ opacity: 0, scale: 0.95 }}
                         whileInView={{ opacity: 1, scale: 1 }}
-                        className="relative rounded-[2rem] md:rounded-[3rem] overflow-hidden px-6 py-16 md:px-12 md:py-32 text-center bg-gradient-to-br from-purple-600 via-violet-600 to-indigo-600 shadow-2xl"
+                        className="relative rounded-[2rem] md:rounded-[3rem] overflow-hidden px-6 py-24 md:px-12 md:py-48 text-center bg-gradient-to-br from-purple-600 via-violet-600 to-indigo-600 shadow-2xl"
                     >
                         {/* Background Glow */}
                         <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0">
@@ -440,7 +440,7 @@ const LandingPage = () => {
                             <div className="absolute -bottom-24 -right-24 w-100 h-100 md:w-96 md:h-96 bg-indigo-500 rounded-full mix-blend-multiply filter blur-3xl opacity-50"></div>
                         </div>
 
-                        <div className="relative z-10 max-w-4xl mx-auto">
+                        <div className="relative z-10 max-w-5xl mx-auto">
                             <h2 className="text-3xl md:text-6xl font-bold text-white mb-8 md:mb-10 tracking-tight leading-time">
                                 Join the Future of Skill Discovery
                             </h2>

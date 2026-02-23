@@ -5,6 +5,7 @@ import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { io } from 'socket.io-client';
 import EmojiPicker from 'emoji-picker-react';
+import { getInitials } from '../utils/avatarUtils';
 
 const MessagePage = () => {
     const { user } = useAuth(); // Assuming AuthContext provides user
@@ -231,7 +232,7 @@ const MessagePage = () => {
                                         <img src={chat.avatar} alt={chat.name} className="w-full h-full object-cover" />
                                     ) : (
                                         <div className="w-full h-full flex items-center justify-center bg-purple-100 text-purple-600 font-bold">
-                                            {chat.name.charAt(0)}
+                                            {getInitials({ name: chat.name })}
                                         </div>
                                     )}
                                 </div>
@@ -265,8 +266,12 @@ const MessagePage = () => {
                                     >
                                         <ChevronLeft size={24} />
                                     </button>
-                                    <div className="w-8 h-8 md:w-10 md:h-10 bg-gray-200 rounded-full flex items-center justify-center font-bold text-gray-500">
-                                        {conversations.find(c => c.id === activeChat)?.name.charAt(0)}
+                                    <div className="w-8 h-8 md:w-10 md:h-10 bg-gray-200 rounded-full flex items-center justify-center font-bold text-gray-500 overflow-hidden">
+                                        {conversations.find(c => c.id === activeChat)?.avatar ? (
+                                            <img src={conversations.find(c => c.id === activeChat).avatar} alt="Profile" className="w-full h-full object-cover" />
+                                        ) : (
+                                            getInitials({ name: conversations.find(c => c.id === activeChat)?.name || 'U' })
+                                        )}
                                     </div>
                                     <div>
                                         <h4 className="font-bold text-sm md:text-base">{conversations.find(c => c.id === activeChat)?.name}</h4>
@@ -276,21 +281,10 @@ const MessagePage = () => {
                                             // The conversation object from backend currently flattens participant info into 'name' and 'avatar'.
                                             // We need the ID of the other person to check online status.
                                             // Ensure getConversations returns participant ID or we can infer it.
-                                            // Assuming conversations object has a 'partnerId' or similar from the join.
-                                            // If not, we might need to update getConversations controller.
-                                            // CHECK: getConversations in messageController doesn't explicitly return partnerID in a clean way in the top level object,
-                                            // but it joins 'participant1' and 'participant2'.
-
-                                            // Wait, the API.js response transformation or controller might need adjustment.
-                                            // Let's assume for now we can't easily get it without checking `chat.partnerId`.
-                                            // If `chat.partnerId` is available (we need to make sure backend sends it).
-
+                                            // The backend messageController explicitly attached partnerId now:
                                             const isOnline = chat?.partnerId && onlineUsers.has(chat.partnerId);
-                                            console.log('Checking online status:', {
-                                                partnerId: chat?.partnerId,
-                                                isOnline,
-                                                onlineUsers: Array.from(onlineUsers)
-                                            });
+
+
 
                                             return (
                                                 <p className={`text-xs flex items-center gap-1 ${isOnline ? 'text-green-500' : 'text-gray-400'}`}>
@@ -389,7 +383,7 @@ const MessagePage = () => {
                                                     <img src={conn.avatar_url} alt={conn.full_name} className="w-full h-full object-cover" />
                                                 ) : (
                                                     <div className="w-full h-full flex items-center justify-center bg-purple-100 text-purple-600 font-bold">
-                                                        {conn.full_name?.charAt(0)}
+                                                        {getInitials(conn)}
                                                     </div>
                                                 )}
                                             </div>

@@ -1,4 +1,5 @@
 const supabase = require('../config/supabase');
+const { createAndEmitNotification } = require('./notificationController');
 
 exports.getProfile = async (req, res) => {
     try {
@@ -24,7 +25,26 @@ exports.getProfile = async (req, res) => {
             .select('*', { count: 'exact', head: true })
             .eq('follower_id', id);
 
-        res.json({ ...user, followers_count: followersCount || 0, following_count: followingCount || 0 });
+        // Get media counts
+        const { count: videosCount } = await supabase
+            .from('posts')
+            .select('*', { count: 'exact', head: true })
+            .eq('user_id', id)
+            .eq('media_type', 'video');
+
+        const { count: audiosCount } = await supabase
+            .from('posts')
+            .select('*', { count: 'exact', head: true })
+            .eq('user_id', id)
+            .eq('media_type', 'audio');
+
+        res.json({
+            ...user,
+            followers_count: followersCount || 0,
+            following_count: followingCount || 0,
+            videos_count: videosCount || 0,
+            audios_count: audiosCount || 0
+        });
     } catch (err) {
         res.status(500).json({ message: 'Server error' });
     }
@@ -37,11 +57,11 @@ exports.updateProfile = async (req, res) => {
 
         // Whitelist allowed fields to prevent abuse
         const allowedUpdates = [
-            'username', 'first_name', 'last_name', 'email', // Email might be sensitive to update directly without verification
-            'phone_number', 'city', 'country',
+            'username', 'first_name', 'last_name', 'email',
+            'phone_number', 'country_code', 'city', 'country',
             'full_name', 'avatar_url', 'headline', 'location',
-            'skills', 'experience', 'bio',
-            'website' // Assuming website was intended based on frontend
+            'skills', 'experience', 'education', 'bio',
+            'date_of_birth', 'website'
         ];
 
         const filteredUpdates = {};
@@ -114,6 +134,21 @@ exports.followUser = async (req, res) => {
             .insert([{ follower_id: followerId, following_id: followingId, status: 'pending' }]); // Default to pending
 
         if (error) throw error;
+
+        // Fetch follower details for the notification
+        const { data: follower } = await supabase.from('users').select('full_name').eq('id', followerId).single();
+
+        // Emit notification
+        const io = req.app.get('io');
+        await createAndEmitNotification(
+            io,
+            followingId,
+            'follow',
+            'New Follow Request',
+            `${follower?.full_name || 'Someone'} requested to follow you`,
+            followerId,
+            followerId
+        );
 
         res.json({ success: true, message: "Follow request sent" });
     } catch (err) {

@@ -5,6 +5,7 @@ import Button from '../components/Button';
 import { useAuth } from '../context/AuthContext';
 import { Check, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { getInitials } from '../utils/avatarUtils';
 
 const FollowRequestsPage = () => {
     const { user } = useAuth();
@@ -71,12 +72,12 @@ const FollowRequestsPage = () => {
                         return (
                             <div key={request.follower_id} className="bg-white p-4 md:p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-between gap-4">
                                 <Link to={`/profile/${requester.id}`} className="flex items-center gap-4 group">
-                                    <div className="w-12 h-12 md:w-16 md:h-16 rounded-full overflow-hidden bg-gray-200">
-                                        <img
-                                            src={requester.avatar_url || "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&q=80"}
-                                            alt={requester.full_name}
-                                            className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                                        />
+                                    <div className="w-12 h-12 md:w-16 md:h-16 rounded-full overflow-hidden border-2 border-[var(--primary)] object-cover bg-purple-100 flex items-center justify-center text-purple-600 font-bold text-xl">
+                                        {requester.avatar_url ? (
+                                            <img src={requester.avatar_url} alt={requester.full_name || 'User'} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                                        ) : (
+                                            getInitials(requester)
+                                        )}
                                     </div>
                                     <div>
                                         <h3 className="font-bold text-gray-900 group-hover:text-purple-600 transition-colors">{requester.full_name}</h3>

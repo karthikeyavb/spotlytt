@@ -3,12 +3,14 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
 import { useNavigate, useParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Share2, MapPin, Video, Mic, Users, Play, Pause, Settings, Plus, X, Trash2, MessageSquare, UploadCloud } from 'lucide-react';
+import { MapPin, Video, Mic, Users, Play, Pause, Settings, Plus, X, Trash2, MessageSquare, UploadCloud } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Button from '../components/Button';
 import MediaRecorderModal from '../components/MediaRecorderModal';
+import ConfirmModal from '../components/ConfirmModal';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../supabaseClient';
+import { getInitials } from '../utils/avatarUtils';
 
 const ProfilePage = () => {
     const { user } = useAuth();
@@ -28,7 +30,8 @@ const ProfilePage = () => {
     // Media Recorder State
     const [isRecorderOpen, setIsRecorderOpen] = useState(false);
     const [recordingMode, setRecordingMode] = useState(null); // 'video' or 'audio'
-    const [playingMedia, setPlayingMedia] = useState(null); // State for currently playing media
+    const [playingMedia, setPlayingMedia] = useState(null);
+    const [deleteConfirm, setDeleteConfirm] = useState({ open: false, postId: null });
     const fileInputRef = React.useRef(null);
 
     const navigate = useNavigate();
@@ -69,11 +72,10 @@ const ProfilePage = () => {
         }
     };
 
-    const handleSaveMedia = async (blob, previewUrl, typeOverride = null) => {
+    const handleSaveMedia = async (blob, previewUrl, metadata = null) => {
         try {
-            const type = typeOverride || recordingMode;
+            const type = metadata?.mediaType || recordingMode || (blob.type.startsWith('video/') ? 'video' : 'audio');
             // 1. Upload to Supabase Storage
-            // If it's a file upload (blob might have type), use it. otherwise default.
             const fileExt = blob.type.split('/')[1] || 'webm';
             const fileName = `media_${Date.now()}.${fileExt}`;
 
@@ -94,13 +96,15 @@ const ProfilePage = () => {
 
             const newPost = {
                 userId: user.id,
-                title: `My New ${type === 'video' ? 'Video' : 'Audio'}`,
-                description: type === 'video' ? 'Uploaded via Spotlight' : 'audio_only',
-                skillCategory: 'General',
-                tags: [],
+                title: metadata?.title || `My New ${type === 'video' ? 'Video' : 'Audio'}`,
+                description: metadata?.description || (type === 'video' ? 'Uploaded via Spotlight' : 'audio_only'),
+                skillCategory: metadata?.skillTag || 'General',
+                tags: metadata?.skillTag ? metadata.skillTag.split('/').map(t => t.trim()).filter(Boolean) : [],
                 mediaType: type,
                 mediaUrl: publicUrl,
-                location: profileData?.location
+                location: metadata?.location || profileData?.location,
+                duration: metadata?.duration || null,
+                fileSize: metadata?.fileSize || blob.size
             };
 
             await api.posts.create(newPost);
@@ -108,6 +112,14 @@ const ProfilePage = () => {
             // Refresh posts
             const posts = await api.posts.getUserPosts(user.id);
             setUserPosts(posts);
+
+            // Dynamically update UI profile statistics
+            setProfileData(prev => prev ? ({
+                ...prev,
+                videos_count: type === 'video' ? (prev.videos_count || 0) + 1 : (prev.videos_count || 0),
+                audios_count: type === 'audio' ? (prev.audios_count || 0) + 1 : (prev.audios_count || 0)
+            }) : prev);
+
             alert(`${type === 'video' ? 'Video' : 'Audio'} uploaded and posted successfully!`);
         } catch (error) {
             console.error("Failed to post media", error);
@@ -141,7 +153,7 @@ const ProfilePage = () => {
                     return;
                 }
                 // Validation passed
-                handleSaveMedia(file, null, fileType);
+                handleSaveMedia(file, null, { mediaType: fileType, fileSize: file.size });
                 event.target.value = null;
                 setShowFab(false);
             }
@@ -152,7 +164,7 @@ const ProfilePage = () => {
             video.src = URL.createObjectURL(file);
         } else {
             // Audio - Assume valid duration (or just check size)
-            handleSaveMedia(file, null, fileType);
+            handleSaveMedia(file, null, { mediaType: fileType, fileSize: file.size });
             event.target.value = null;
             setShowFab(false);
         }
@@ -163,13 +175,28 @@ const ProfilePage = () => {
     };
 
     const handleDeletePost = async (postId, e) => {
-        e.stopPropagation(); // Prevent opening the media player
-        if (!window.confirm("Are you sure you want to delete this post? This cannot be undone.")) return;
+        if (e) e.stopPropagation();
+        setDeleteConfirm({ open: true, postId });
+    };
 
+    const confirmDeletePost = async () => {
+        const postId = deleteConfirm.postId;
+        if (!postId) return;
         try {
+            const postToDelete = userPosts.find(p => p.id === postId);
             await api.posts.delete(postId, user.id);
             setUserPosts(prev => prev.filter(p => p.id !== postId));
-            alert("Post deleted successfully");
+
+            // Dynamically decrement UI profile statistics
+            if (postToDelete) {
+                setProfileData(prev => prev ? ({
+                    ...prev,
+                    videos_count: postToDelete.media_type === 'video' ? Math.max((prev.videos_count || 0) - 1, 0) : (prev.videos_count || 0),
+                    audios_count: postToDelete.media_type === 'audio' ? Math.max((prev.audios_count || 0) - 1, 0) : (prev.audios_count || 0)
+                }) : prev);
+            }
+
+            setDeleteConfirm({ open: false, postId: null });
         } catch (error) {
             console.error("Failed to delete post", error);
             alert(`Failed to delete post: ${error.message}`);
@@ -242,22 +269,19 @@ const ProfilePage = () => {
                         {/* Left Column: Image & Badges */}
                         <div className="flex flex-col gap-4 md:gap-6 flex-shrink-0 w-full lg:w-auto items-center">
                             <div className="relative">
-                                <div className="w-32 h-32 md:w-40 md:h-40 rounded-3xl overflow-hidden border-4 border-white shadow-lg relative z-10">
-                                    <img
-                                        src={displayData.avatar_url || "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=774&q=80"}
-                                        alt="Profile"
-                                        className="w-full h-full object-cover"
-                                    />
+                                <div className="w-32 h-32 md:w-40 md:h-40 rounded-3xl overflow-hidden border-4 border-white shadow-lg relative z-10 bg-purple-100 flex items-center justify-center text-4xl md:text-5xl font-bold text-purple-600">
+                                    {displayData.avatar_url ? (
+                                        <img
+                                            src={displayData.avatar_url}
+                                            alt="Profile"
+                                            className="w-full h-full object-cover"
+                                        />
+                                    ) : (
+                                        getInitials(displayData)
+                                    )}
                                 </div>
                             </div>
-
-                            <Button className="w-full lg:w-40 !bg-white !text-purple-600 border border-gray-200 hover:bg-gray-50 hover:border-gray-300 shadow-sm rounded-xl py-2.5 font-bold flex items-center justify-center gap-2 transition-all">
-                                <Share2 size={18} />
-                                Share
-                            </Button>
                         </div>
-
-                        {/* Middle Column: Info */}
                         <div className="flex-grow pt-2 w-full">
                             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-2">
                                 <h1 className="text-3xl md:text-4xl font-bold text-gray-900 tracking-tight">{displayData.full_name}</h1>
@@ -296,8 +320,12 @@ const ProfilePage = () => {
 
                             <div className="flex justify-center lg:justify-start gap-8 md:gap-12 mb-8 border-b border-gray-100 pb-8 w-full">
                                 <div className="text-center lg:text-left">
-                                    <div className="font-bold text-xl md:text-2xl text-gray-900">{displayData.posts_count || 0}</div>
-                                    <div className="text-xs text-gray-500 font-bold tracking-wider uppercase mt-1">POST</div>
+                                    <div className="font-bold text-xl md:text-2xl text-gray-900">{displayData.videos_count || 0}</div>
+                                    <div className="text-xs text-gray-500 font-bold tracking-wider uppercase mt-1">VIDEOS</div>
+                                </div>
+                                <div className="text-center lg:text-left">
+                                    <div className="font-bold text-xl md:text-2xl text-gray-900">{displayData.audios_count || 0}</div>
+                                    <div className="text-xs text-gray-500 font-bold tracking-wider uppercase mt-1">AUDIOS</div>
                                 </div>
                                 <div className="text-center lg:text-left">
                                     <div className="font-bold text-xl md:text-2xl text-gray-900">{displayData.followers_count || 0}</div>
@@ -363,11 +391,21 @@ const ProfilePage = () => {
                                                     <Play size={32} className="text-white fill-white ml-1" />
                                                 </div>
                                             </div>
-                                            <img
-                                                src={video.thumbnail_url || "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=774&q=80"}
-                                                alt="Video thumbnail"
-                                                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                                            />
+                                            {video.media_url || video.video_url ? (
+                                                <video
+                                                    src={video.media_url || video.video_url}
+                                                    muted
+                                                    loop
+                                                    preload="metadata"
+                                                    onMouseEnter={e => e.target.play()}
+                                                    onMouseLeave={e => { e.target.pause(); e.target.currentTime = 0; }}
+                                                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                                                />
+                                            ) : (
+                                                <div className="w-full h-full bg-gray-900 flex items-center justify-center">
+                                                    <Video size={48} className="text-white/20" />
+                                                </div>
+                                            )}
                                             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-90"></div>
 
                                             {/* Delete Button */}
@@ -506,26 +544,85 @@ const ProfilePage = () => {
 
                                     <div className="relative border-l-2 border-purple-100 ml-3 space-y-12 pl-6 md:pl-8 py-2">
                                         {(displayData.experience && displayData.experience.length > 0) ? (
-                                            displayData.experience.map((job, index) => (
-                                                <div key={index} className="relative">
-                                                    <div className={`absolute - left - [33px] md: -left - [41px] top - 1 w - 5 h - 5 rounded - full border - 4 border - white shadow - sm ${index === 0 ? 'bg-purple-600 ring-4 ring-purple-100' : 'bg-gray-200'} `}></div>
+                                            displayData.experience.map((job, index) => {
+                                                const monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+                                                const startDate = job.start_month ? `${monthNames[parseInt(job.start_month)] || ''} ${job.start_year || ''}`.trim() : (job.date || '');
+                                                const endDate = job.end_month ? `${monthNames[parseInt(job.end_month)] || ''} ${job.end_year || ''}`.trim() : '';
+                                                const dateDisplay = startDate + (endDate ? ` — ${endDate}` : startDate ? ' — Present' : '');
 
-                                                    <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-2">
-                                                        <h4 className="text-lg md:text-xl font-bold text-gray-900">{job.role}</h4>
-                                                        <span className={`text - [10px] font - bold px - 2 py - 1 rounded - md uppercase ${index === 0 ? 'bg-purple-100 text-purple-600' : 'bg-orange-100 text-orange-600'} `}>
-                                                            {job.type} • {job.company}
-                                                        </span>
+                                                return (
+                                                    <div key={index} className="relative">
+                                                        <div className={`absolute -left-[33px] md:-left-[41px] top-1 w-5 h-5 rounded-full border-4 border-white shadow-sm ${index === 0 ? 'bg-purple-600 ring-4 ring-purple-100' : 'bg-gray-200'}`}></div>
+
+                                                        <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-2">
+                                                            <h4 className="text-lg md:text-xl font-bold text-gray-900">{job.title || job.role}</h4>
+                                                            <span className={`text-[10px] font-bold px-2 py-1 rounded-md uppercase ${index === 0 ? 'bg-purple-100 text-purple-600' : 'bg-orange-100 text-orange-600'}`}>
+                                                                {job.company}
+                                                            </span>
+                                                        </div>
+
+                                                        {job.location && <p className="text-xs text-gray-500 mb-1 flex items-center gap-1"><MapPin size={12} />{job.location}</p>}
+                                                        {dateDisplay && <p className="text-xs text-gray-400 font-bold tracking-widest uppercase mb-4">{dateDisplay}</p>}
+                                                        {(job.description || job.desc) && (
+                                                            <p className="text-gray-600 leading-relaxed text-base md:text-lg">
+                                                                {job.description || job.desc}
+                                                            </p>
+                                                        )}
                                                     </div>
-
-                                                    <p className="text-xs text-gray-400 font-bold tracking-widest uppercase mb-4">{job.date}</p>
-                                                    <p className="text-gray-600 leading-relaxed text-base md:text-lg">
-                                                        {job.desc}
-                                                    </p>
-                                                </div>
-                                            ))
+                                                );
+                                            })
                                         ) : (
                                             <div className="text-gray-500 italic flex items-center gap-2">
                                                 No experience added.
+                                                <button onClick={() => navigate('/settings')} className="text-purple-600 underline font-bold">Add now</button>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {/* Education */}
+                                <div className="bg-white rounded-[2rem] p-6 md:p-10 shadow-sm border border-gray-100">
+                                    <div className="flex items-center gap-3 mb-8 justify-between">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-8 h-1 bg-purple-600 rounded-full"></div>
+                                            <h3 className="text-lg font-bold tracking-wider uppercase text-gray-900">EDUCATION</h3>
+                                        </div>
+                                        <Button variant="ghost" className="text-purple-600 text-sm font-bold" onClick={() => navigate('/settings')}>
+                                            Edit
+                                        </Button>
+                                    </div>
+
+                                    <div className="relative border-l-2 border-purple-100 ml-3 space-y-12 pl-6 md:pl-8 py-2">
+                                        {(displayData.education && displayData.education.length > 0) ? (
+                                            displayData.education.map((edu, index) => {
+                                                const monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+                                                const startDate = edu.start_month ? `${monthNames[parseInt(edu.start_month)] || ''} ${edu.start_year || ''}`.trim() : '';
+                                                const endDate = edu.end_month ? `${monthNames[parseInt(edu.end_month)] || ''} ${edu.end_year || ''}`.trim() : '';
+                                                const dateDisplay = startDate + (endDate ? ` — ${endDate}` : startDate ? ' — Present' : '');
+
+                                                return (
+                                                    <div key={index} className="relative">
+                                                        <div className={`absolute -left-[33px] md:-left-[41px] top-1 w-5 h-5 rounded-full border-4 border-white shadow-sm ${index === 0 ? 'bg-purple-600 ring-4 ring-purple-100' : 'bg-gray-200'}`}></div>
+
+                                                        <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-2">
+                                                            <h4 className="text-lg md:text-xl font-bold text-gray-900">{edu.university}</h4>
+                                                            <span className={`text-[10px] font-bold px-2 py-1 rounded-md uppercase ${index === 0 ? 'bg-purple-100 text-purple-600' : 'bg-orange-100 text-orange-600'}`}>
+                                                                {edu.degree}{edu.field_of_study ? ` in ${edu.field_of_study}` : ''}
+                                                            </span>
+                                                        </div>
+
+                                                        {dateDisplay && <p className="text-xs text-gray-400 font-bold tracking-widest uppercase mb-4">{dateDisplay}</p>}
+                                                        {edu.description && (
+                                                            <p className="text-gray-600 leading-relaxed text-base md:text-lg">
+                                                                {edu.description}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })
+                                        ) : (
+                                            <div className="text-gray-500 italic flex items-center gap-2">
+                                                No education added.
                                                 <button onClick={() => navigate('/settings')} className="text-purple-600 underline font-bold">Add now</button>
                                             </div>
                                         )}
@@ -632,6 +729,17 @@ const ProfilePage = () => {
                     </motion.div>
                 )}
             </AnimatePresence>
+
+            {/* Delete Confirmation Modal */}
+            <ConfirmModal
+                isOpen={deleteConfirm.open}
+                onClose={() => setDeleteConfirm({ open: false, postId: null })}
+                onConfirm={confirmDeletePost}
+                title="Delete this post?"
+                message="This will permanently remove the video from your profile and the explore feed. This action cannot be undone."
+                confirmText="Yes, Delete"
+                cancelText="No, Keep it"
+            />
         </div>
     );
 };

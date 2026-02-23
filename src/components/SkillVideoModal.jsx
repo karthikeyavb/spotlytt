@@ -1,33 +1,57 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-    X, Play, Heart, MessageCircle, Send, Eye, Award,
+    X, Play, MessageCircle, Send, Eye, Award,
     UserPlus, MoreHorizontal
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { getInitials } from '../utils/avatarUtils';
 
-const mockComments = [
-    { id: 1, user: 'DevGuru', avatar: 'D', text: 'This is incredible work! 🔥', time: '2h ago' },
-    { id: 2, user: 'DesignPro', avatar: 'P', text: 'Really clean explanation, learned a lot.', time: '4h ago' },
-    { id: 3, user: 'CodeNinja', avatar: 'C', text: 'Can you do a follow-up on advanced patterns?', time: '6h ago' },
-];
+
 
 const SkillVideoModal = ({ video, onClose }) => {
-    const [liked, setLiked] = useState(false);
+    const { user } = useAuth();
     const [followed, setFollowed] = useState(false);
     const [badgeGiven, setBadgeGiven] = useState(false);
     const [commentText, setCommentText] = useState('');
-    const [comments, setComments] = useState(mockComments);
+    const [comments, setComments] = useState([]);
+
+    useEffect(() => {
+        if (!video) return;
+        const fetchComments = async () => {
+            try {
+                const data = await api.posts.getComments(video.id);
+                setComments(data);
+            } catch (error) {
+                console.error("Failed to fetch comments", error);
+            }
+        };
+        fetchComments();
+    }, [video]);
 
     if (!video) return null;
 
-    const handleAddComment = (e) => {
+    const handleAddComment = async (e) => {
         e.preventDefault();
-        if (!commentText.trim()) return;
-        setComments(prev => [
-            { id: Date.now(), user: 'You', avatar: 'Y', text: commentText, time: 'Just now' },
-            ...prev,
-        ]);
-        setCommentText('');
+        if (!commentText.trim() || !user) return;
+        try {
+            await api.posts.addComment(video.id, user.id, commentText);
+            setComments(prev => [
+                ...prev, // Keep older text
+                {
+                    id: Date.now(),
+                    user: user?.full_name || user?.name || 'You',
+                    avatar: user?.avatar_url || user?.avatar,
+                    userObj: user,
+                    text: commentText,
+                    time: 'Just now'
+                }
+            ]);
+            setCommentText('');
+        } catch (error) {
+            console.error("Failed to add comment", error);
+            alert("Failed to post comment");
+        }
     };
 
     return (
@@ -89,12 +113,16 @@ const SkillVideoModal = ({ video, onClose }) => {
                         {/* Header */}
                         <div className="p-5 border-b border-gray-100 flex items-center justify-between">
                             <div className="flex items-center gap-3">
-                                <div className="w-11 h-11 bg-gradient-to-br from-[var(--primary)] to-purple-600 rounded-full flex items-center justify-center text-white font-bold text-sm shadow-md">
-                                    {video.user.charAt(0)}
+                                <div className="w-11 h-11 bg-gradient-to-br from-[var(--primary)] to-purple-600 rounded-full flex items-center justify-center text-white font-bold text-sm shadow-md overflow-hidden shrink-0">
+                                    {video.avatar || video.user_avatar ? (
+                                        <img src={video.avatar || video.user_avatar} alt="Profile" className="w-full h-full object-cover" />
+                                    ) : (
+                                        getInitials({ name: video.user })
+                                    )}
                                 </div>
                                 <div>
                                     <h3 className="font-bold text-gray-900 text-sm leading-tight">{video.user}</h3>
-                                    <p className="text-xs text-gray-500">{video.role} • {video.followers} followers</p>
+                                    <p className="text-xs text-gray-500">{video.role} • {video.followers || 0} followers</p>
                                 </div>
                             </div>
                             <div className="flex items-center gap-2">
@@ -123,21 +151,8 @@ const SkillVideoModal = ({ video, onClose }) => {
                             <p className="text-sm text-gray-600 leading-relaxed">{video.description}</p>
                         </div>
 
-                        {/* Action Bar */}
                         <div className="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
                             <div className="flex items-center gap-5">
-                                <button
-                                    onClick={() => setLiked(!liked)}
-                                    className="flex items-center gap-1.5 group"
-                                >
-                                    <Heart
-                                        size={20}
-                                        className={`transition-colors ${liked ? 'text-red-500 fill-red-500' : 'text-gray-500 group-hover:text-red-500'}`}
-                                    />
-                                    <span className={`text-sm font-semibold ${liked ? 'text-red-500' : 'text-gray-600'}`}>
-                                        {liked ? parseInt(video.likes) + 1 : video.likes}
-                                    </span>
-                                </button>
                                 <button className="flex items-center gap-1.5 text-gray-500 hover:text-[var(--primary)] transition-colors">
                                     <MessageCircle size={20} />
                                     <span className="text-sm font-semibold text-gray-600">{comments.length}</span>
@@ -163,8 +178,12 @@ const SkillVideoModal = ({ video, onClose }) => {
                         <div className="flex-grow overflow-y-auto px-5 py-4 space-y-4 min-h-0">
                             {comments.map(c => (
                                 <div key={c.id} className="flex gap-3">
-                                    <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center text-xs font-bold text-gray-600 flex-shrink-0">
-                                        {c.avatar}
+                                    <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center text-xs font-bold text-gray-600 flex-shrink-0 overflow-hidden">
+                                        {c.avatar && c.avatar.startsWith('http') ? (
+                                            <img src={c.avatar} alt="Profile" className="w-full h-full object-cover" />
+                                        ) : (
+                                            c.userObj ? getInitials(c.userObj) : (c.avatar || c.user?.charAt(0) || 'U')
+                                        )}
                                     </div>
                                     <div>
                                         <p className="text-sm">

@@ -30,7 +30,6 @@ exports.register = async (req, res) => {
                         headline: req.body.headline,
                         bio: req.body.bio,
                         location: req.body.location,
-                        age: req.body.age ? parseInt(req.body.age) : null,
                         skills: req.body.skills,
                         experience: req.body.experience
                     })
@@ -61,7 +60,6 @@ exports.register = async (req, res) => {
                     headline: req.body.headline,
                     bio: req.body.bio,
                     location: req.body.location,
-                    age: req.body.age ? parseInt(req.body.age) : null,
                     skills: req.body.skills || [],
                     experience: req.body.experience || [] // JSONB array
                 }
@@ -143,6 +141,64 @@ exports.login = async (req, res) => {
         res.json({ message: 'Login successful', user: userInfo });
     } catch (err) {
         console.error(err);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+exports.changePassword = async (req, res) => {
+    try {
+        const { userId, currentPassword, newPassword } = req.body;
+
+        if (!userId || !currentPassword || !newPassword) {
+            return res.status(400).json({ message: 'All fields are required' });
+        }
+
+        // Validate new password strength
+        if (newPassword.length < 8) {
+            return res.status(400).json({ message: 'New password must be at least 8 characters' });
+        }
+        if (!/[A-Z]/.test(newPassword)) {
+            return res.status(400).json({ message: 'New password must contain an uppercase letter' });
+        }
+        if (!/[!@#$%^&*(),.?":{}|<>]/.test(newPassword)) {
+            return res.status(400).json({ message: 'New password must contain a special character' });
+        }
+        if (!/[0-9]/.test(newPassword)) {
+            return res.status(400).json({ message: 'New password must contain a number' });
+        }
+
+        // Get user to verify current password
+        const { data: user, error } = await supabase
+            .from('users')
+            .select('*')
+            .eq('id', userId)
+            .single();
+
+        if (error || !user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        // Verify current password
+        if (currentPassword !== user.password_hash) {
+            return res.status(400).json({ message: 'Current password is incorrect' });
+        }
+
+        // Check new password is different from current
+        if (newPassword === currentPassword) {
+            return res.status(400).json({ message: 'New password must be different from current password' });
+        }
+
+        // Update password
+        const { error: updateError } = await supabase
+            .from('users')
+            .update({ password_hash: newPassword })
+            .eq('id', userId);
+
+        if (updateError) throw updateError;
+
+        res.json({ message: 'Password changed successfully' });
+    } catch (err) {
+        console.error("Change Password Error:", err);
         res.status(500).json({ message: 'Server error' });
     }
 };

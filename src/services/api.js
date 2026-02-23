@@ -34,6 +34,14 @@ export const api = {
                 body: JSON.stringify({ token })
             });
             return res.json();
+        },
+        changePassword: async (userId, currentPassword, newPassword) => {
+            const res = await fetch(`${API_URL}/auth/change-password`, {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify({ userId, currentPassword, newPassword })
+            });
+            return res.json();
         }
     },
     posts: {
@@ -91,6 +99,13 @@ export const api = {
                 method: 'POST',
                 headers: getHeaders(),
                 body: JSON.stringify({ userId, content })
+            });
+            return res.json();
+        },
+        incrementViews: async (postId) => {
+            const res = await fetch(`${API_URL}/posts/${postId}/view`, {
+                method: 'POST',
+                headers: getHeaders()
             });
             return res.json();
         }
@@ -186,6 +201,58 @@ export const api = {
                 method: 'POST',
                 headers: getHeaders(),
                 body: JSON.stringify({ participant1Id, participant2Id })
+            });
+            return res.json();
+        }
+    },
+    account: {
+        submitQuery: async (userId, userEmail, subject, message) => {
+            const res = await fetch(`${API_URL}/account/submit-query`, {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify({ userId, userEmail, subject, message })
+            });
+            return res.json();
+        },
+        deleteAccount: async (userId, email, password) => {
+            const res = await fetch(`${API_URL}/account/delete-account`, {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify({ userId, email, password })
+            });
+            return res.json();
+        }
+    },
+    notifications: {
+        getNotifications: async (userId) => {
+            const res = await fetch(`${API_URL}/notifications/${userId}`, { headers: getHeaders() });
+            return res.json();
+        },
+        markAsRead: async (id) => {
+            const res = await fetch(`${API_URL}/notifications/${id}/read`, {
+                method: 'PUT',
+                headers: getHeaders()
+            });
+            return res.json();
+        },
+        markAllAsRead: async (userId) => {
+            const res = await fetch(`${API_URL}/notifications/${userId}/read-all`, {
+                method: 'PUT',
+                headers: getHeaders()
+            });
+            return res.json();
+        },
+        deleteNotification: async (id) => {
+            const res = await fetch(`${API_URL}/notifications/${id}`, {
+                method: 'DELETE',
+                headers: getHeaders()
+            });
+            return res.json();
+        },
+        deleteAllNotifications: async (userId) => {
+            const res = await fetch(`${API_URL}/notifications/${userId}/delete-all`, {
+                method: 'DELETE',
+                headers: getHeaders()
             });
             return res.json();
         }

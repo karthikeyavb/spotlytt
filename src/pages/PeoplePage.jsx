@@ -1,8 +1,10 @@
+
 import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
 import Navbar from '../components/Navbar';
 import Button from '../components/Button';
 import { useAuth } from '../context/AuthContext';
+import { getInitials } from '../utils/avatarUtils';
 import { UserPlus, UserCheck, Clock, Check, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -106,12 +108,12 @@ const PeoplePage = () => {
                                 return (
                                     <div key={targetUser.id} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4 transition-all hover:shadow-md">
                                         <Link to={`/profile/${targetUser.id}`} className="shrink-0">
-                                            <div className="w-14 h-14 md:w-16 md:h-16 rounded-full overflow-hidden bg-gray-200">
-                                                <img
-                                                    src={targetUser.avatar_url || "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&q=80"}
-                                                    alt={targetUser.full_name}
-                                                    className="w-full h-full object-cover"
-                                                />
+                                            <div className="w-14 h-14 md:w-16 md:h-16 rounded-full overflow-hidden border-2 border-[var(--primary)] object-cover bg-purple-100 flex items-center justify-center text-purple-600 font-bold text-xl">
+                                                {targetUser.avatar_url ? (
+                                                    <img src={targetUser.avatar_url} alt={targetUser.full_name || 'User'} className="w-full h-full object-cover" />
+                                                ) : (
+                                                    getInitials(targetUser)
+                                                )}
                                             </div>
                                         </Link>
 
@@ -127,10 +129,10 @@ const PeoplePage = () => {
                                             <Button
                                                 onClick={() => handleFollow(targetUser)}
                                                 className={`shrink-0 px-3 py-2 md:px-4 md:py-2 rounded-xl text-xs md:text-sm font-bold flex items-center gap-2 transition-colors ${isFollowing
-                                                    ? 'bg-gray-100 text-gray-800 hover:bg-red-50 hover:text-red-600'
-                                                    : isPending
-                                                        ? 'bg-yellow-50 text-yellow-700 border border-yellow-200'
-                                                        : 'bg-purple-600 text-white hover:bg-purple-700'
+                                                        ? 'bg-gray-100 text-gray-800 hover:bg-red-50 hover:text-red-600'
+                                                        : isPending
+                                                            ? 'bg-yellow-50 text-yellow-700 border border-yellow-200'
+                                                            : 'bg-purple-600 text-white hover:bg-purple-700'
                                                     }`}
                                             >
                                                 {isFollowing ? (
@@ -178,12 +180,12 @@ const PeoplePage = () => {
                                         <div key={request.follower_id} className="flex flex-col gap-3 p-3 rounded-xl hover:bg-gray-50 transition-colors border border-transparent hover:border-gray-100">
                                             <div className="flex items-center gap-3">
                                                 <Link to={`/profile/${requester.id}`} className="shrink-0">
-                                                    <div className="w-10 h-10 rounded-full overflow-hidden bg-gray-200">
-                                                        <img
-                                                            src={requester.avatar_url || "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&q=80"}
-                                                            alt={requester.full_name}
-                                                            className="w-full h-full object-cover"
-                                                        />
+                                                    <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-[var(--primary)] object-cover bg-purple-100 flex items-center justify-center text-purple-600 font-bold text-base">
+                                                        {requester.avatar_url ? (
+                                                            <img src={requester.avatar_url} alt={requester.full_name || 'User'} className="w-full h-full object-cover" />
+                                                        ) : (
+                                                            getInitials(requester)
+                                                        )}
                                                     </div>
                                                 </Link>
                                                 <div className="min-w-0">
