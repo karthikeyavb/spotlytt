@@ -30,7 +30,6 @@ exports.register = async (req, res) => {
                         headline: req.body.headline,
                         bio: req.body.bio,
                         location: req.body.location,
-                        skills: req.body.skills,
                         experience: req.body.experience
                     })
                     .eq('email', email)
@@ -60,7 +59,6 @@ exports.register = async (req, res) => {
                     headline: req.body.headline,
                     bio: req.body.bio,
                     location: req.body.location,
-                    skills: req.body.skills || [],
                     experience: req.body.experience || [] // JSONB array
                 }
             ])

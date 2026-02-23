@@ -3,12 +3,14 @@ import { api } from '../services/api';
 import Navbar from '../components/Navbar';
 import Button from '../components/Button';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { Check, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getInitials } from '../utils/avatarUtils';
 
 const FollowRequestsPage = () => {
     const { user } = useAuth();
+    const { showToast } = useToast();
     const [requests, setRequests] = useState([]);
     const [loading, setLoading] = useState(true);
 
@@ -35,10 +37,10 @@ const FollowRequestsPage = () => {
         try {
             await api.users.respondToFollowRequest(user.id, requesterId, action);
             setRequests(prev => prev.filter(r => r.follower_id !== requesterId));
-            // Show toast or something?
+            showToast(`Request ${action}ed successfully`, "success");
         } catch (error) {
             console.error("Failed to respond", error);
-            alert("Failed to process request");
+            showToast("Failed to process request", "error");
         }
     };
 

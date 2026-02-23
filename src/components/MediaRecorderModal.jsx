@@ -1,8 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { X, Video, Mic, Square, Play, Pause, RotateCcw, ArrowRight, Volume2, MapPin, Tag, FileText, Type } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
 import Button from './Button';
 
 const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
+    const { showToast } = useToast();
     // Step: 'record' or 'details'
     const [step, setStep] = useState('record');
     const [isRecording, setIsRecording] = useState(false);
@@ -66,7 +68,7 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
             }
         } catch (err) {
             console.error("Error accessing media devices:", err);
-            alert("Could not access camera/microphone. Please check permissions.");
+            showToast("Could not access camera/microphone. Please check permissions.", "error");
             onClose();
         }
     };
@@ -130,7 +132,7 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
             }, 1000);
         } catch (error) {
             console.error("MediaRecorder Error:", error);
-            alert("Failed to start recording: " + error.message);
+            showToast("Failed to start recording: " + error.message, "error");
         }
     };
 
@@ -169,10 +171,11 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
                 fileSize: mediaBlob.size
             };
             await onSave(mediaBlob, mediaUrl, metadata);
+            showToast(`Successfully prepared ${mode === 'video' ? 'video' : 'audio'}!`, "success");
             onClose();
         } catch (error) {
             console.error("Failed to post:", error);
-            alert("Failed to post: " + (error.message || 'Unknown error'));
+            showToast("Failed to post: " + (error.message || 'Unknown error'), "error");
         } finally {
             setIsPosting(false);
         }

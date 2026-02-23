@@ -3,11 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Button from '../components/Button';
 import Input from '../components/Input';
-import { Bell, Lock, CreditCard, User, Check, X, Shield, Cpu, ChevronRight, LogOut, Mail, Globe, MapPin, Trash2, Briefcase, Plus, Settings, Phone, Calendar, Search, Camera, ChevronDown, GraduationCap } from 'lucide-react';
+import { Bell, Lock, CreditCard, User, Check, X, Shield, ChevronRight, LogOut, Mail, Globe, MapPin, Trash2, Briefcase, Plus, Settings, Phone, Calendar, Search, Camera, ChevronDown, GraduationCap } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../supabaseClient';
+import { useToast } from '../context/ToastContext';
 import { api } from '../services/api';
-import { sendLoginLink } from '../services/emailService';
+import { sendLoginLink, sendContactEmail } from '../services/emailService';
 
 // ─── Payment Section Component ─────────────────────────────────────
 const PLANS = {
@@ -199,6 +200,7 @@ const PaymentSection = () => {
 
 const SettingsPage = () => {
     const { user, updateUser, logout } = useAuth();
+    const { showToast } = useToast();
     const navigate = useNavigate();
     const [activeSection, setActiveSection] = useState('Profile');
     const [currentPassword, setCurrentPassword] = useState('');
@@ -208,9 +210,7 @@ const SettingsPage = () => {
     const [passwordSaved, setPasswordSaved] = useState(false);
     const [passwordError, setPasswordError] = useState('');
 
-    // Skills state
-    const [skillInput, setSkillInput] = useState('');
-    const [skills, setSkills] = useState(user?.skills || []);
+
 
     // Account Deactivation state
     const [showDeactivateConfirm, setShowDeactivateConfirm] = useState(false);
@@ -405,7 +405,7 @@ const SettingsPage = () => {
             setAvatarPreview(URL.createObjectURL(file));
             setProfileSaved(false);
         } else if (file) {
-            alert('File size must be under 2MB');
+            showToast('File size must be under 2MB', 'error');
         }
     };
 
@@ -456,7 +456,7 @@ const SettingsPage = () => {
             setTimeout(() => setProfileSaved(false), 3000);
         } catch (err) {
             console.error('Save profile error:', err);
-            alert('Failed to save profile. Please try again.');
+            showToast('Failed to save profile. Please try again.', 'error');
         } finally {
             setProfileSaving(false);
         }
@@ -588,11 +588,7 @@ const SettingsPage = () => {
         }
     };
 
-    useEffect(() => {
-        if (user?.skills) {
-            setSkills(user.skills);
-        }
-    }, [user]);
+
 
     // Password validation state
     const [validation, setValidation] = useState({
@@ -706,7 +702,7 @@ const SettingsPage = () => {
         try {
             const result = await api.account.deleteAccount(user?.id, deleteEmail, deletePassword);
             if (result.message === 'Account deleted successfully') {
-                alert('Your account has been deleted successfully.');
+                showToast('Your account has been deleted successfully.', 'success');
                 logout();
                 navigate('/');
             } else {
@@ -725,12 +721,22 @@ const SettingsPage = () => {
         setDataRequestSending(true);
         setDataRequestError('');
         try {
+            const queryMessage = `User ${user?.first_name || ''} ${user?.last_name || ''} (${user?.email}) has requested a copy of their data.`;
             const result = await api.account.submitQuery(
                 user?.id,
                 user?.email,
                 'Data Request',
-                `User ${user?.name || user?.email} has requested a copy of their data.`
+                queryMessage
             );
+
+            // Send email notification
+            await sendContactEmail({
+                userId: user?.id,
+                email: user?.email,
+                name: `${user?.first_name || ''} ${user?.last_name || ''}`.trim() || 'Unknown User',
+                request: queryMessage
+            }, "Data Privacy Request - Spotlytt");
+
             if (result.message === 'Query submitted successfully') {
                 setDataRequestSent(true);
             } else {
@@ -744,28 +750,15 @@ const SettingsPage = () => {
         }
     };
 
-    const handleAddSkill = () => {
-        if (skillInput.trim() && !skills.includes(skillInput.trim())) {
-            const newSkills = [...skills, skillInput.trim()];
-            setSkills(newSkills);
-            updateUser({ skills: newSkills });
-            setSkillInput('');
-        }
-    };
 
-    const handleRemoveSkill = (skillToRemove) => {
-        const newSkills = skills.filter(skill => skill !== skillToRemove);
-        setSkills(newSkills);
-        updateUser({ skills: newSkills });
-    };
 
     const handleDeactivateAccount = () => {
         if (deactivatePassword === 'password') { // Mock check
-            alert('Account deactivated successfully.');
+            showToast('Account deactivated successfully.', 'success');
             logout();
             navigate('/');
         } else {
-            alert('Incorrect password.');
+            showToast('Incorrect password.', 'error');
         }
     };
 
@@ -1035,48 +1028,7 @@ const SettingsPage = () => {
                     </div>
                 );
 
-            case 'Skills':
-                return (
-                    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-12 animate-in fade-in slide-in-from-right-4 duration-300">
-                        <div className="mb-8 md:mb-10">
-                            <h2 className="text-2xl font-bold text-gray-900">Skills</h2>
-                            <p className="text-gray-500 mt-1">Showcase your expertise. These will appear on your profile.</p>
-                        </div>
 
-                        <div className="mb-8 p-4 md:p-6 bg-gray-50 rounded-xl border border-gray-100">
-                            <div className="flex flex-col md:flex-row gap-3">
-                                <Input
-                                    placeholder="Add a new skill (e.g. React, Python)"
-                                    value={skillInput}
-                                    onChange={(e) => setSkillInput(e.target.value)}
-                                    onKeyDown={(e) => e.key === 'Enter' && handleAddSkill()}
-                                    className="flex-grow bg-white mb-0"
-                                />
-                                <Button onClick={handleAddSkill} className="bg-purple-600 hover:bg-purple-700 text-white px-6 shadow-lg shadow-purple-200 w-full md:w-auto">Add</Button>
-                            </div>
-                        </div>
-
-                        <div className="flex flex-wrap gap-2 md:gap-3">
-                            {skills.map((skill, index) => (
-                                <div key={index} className="group bg-white border border-gray-200 hover:border-purple-200 hover:bg-purple-50 text-gray-700 hover:text-purple-700 px-4 py-2 rounded-full text-sm font-bold flex items-center gap-2 transition-all cursor-default">
-                                    {skill}
-                                    <button
-                                        onClick={() => handleRemoveSkill(skill)}
-                                        className="w-5 h-5 rounded-full flex items-center justify-center hover:bg-purple-200 transition-colors text-gray-400 hover:text-purple-700"
-                                    >
-                                        <X size={12} />
-                                    </button>
-                                </div>
-                            ))}
-                            {skills.length === 0 && (
-                                <div className="text-center w-full py-12 text-gray-400 border-2 border-dashed border-gray-100 rounded-xl">
-                                    <Cpu className="mx-auto mb-2 opacity-20" size={48} />
-                                    <p>No skills added yet. Start typing above!</p>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                );
             case 'Experience':
                 return (
                     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-12 animate-in fade-in slide-in-from-right-4 duration-300">
@@ -1808,7 +1760,6 @@ const SettingsPage = () => {
 
     const sidebarItems = [
         { id: 'Profile', icon: User },
-        { id: 'Skills', icon: Cpu },
         { id: 'Experience', icon: Briefcase },
         { id: 'Security', icon: Lock },
         { id: 'Payment', icon: CreditCard },

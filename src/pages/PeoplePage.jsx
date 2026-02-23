@@ -4,12 +4,14 @@ import { api } from '../services/api';
 import Navbar from '../components/Navbar';
 import Button from '../components/Button';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { getInitials } from '../utils/avatarUtils';
 import { UserPlus, UserCheck, Clock, Check, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const PeoplePage = () => {
     const { user } = useAuth();
+    const { showToast } = useToast();
     const [users, setUsers] = useState([]);
     const [requests, setRequests] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -46,7 +48,7 @@ const PeoplePage = () => {
     }, [user]);
 
     const handleFollow = async (targetUser) => {
-        if (!user) return alert("Please login to follow");
+        if (!user) return showToast("Please login to follow", "error");
 
         const currentStatus = followStatuses[targetUser.id];
 
@@ -68,7 +70,7 @@ const PeoplePage = () => {
             }
         } catch (error) {
             console.error("Action failed", error);
-            alert("Failed to update follow status");
+            showToast("Failed to update follow status", "error");
         }
     };
 
@@ -78,7 +80,7 @@ const PeoplePage = () => {
             setRequests(prev => prev.filter(r => r.follower_id !== requesterId));
         } catch (error) {
             console.error("Failed to respond", error);
-            alert("Failed to process request");
+            showToast("Failed to process request", "error");
         }
     };
 
@@ -129,10 +131,10 @@ const PeoplePage = () => {
                                             <Button
                                                 onClick={() => handleFollow(targetUser)}
                                                 className={`shrink-0 px-3 py-2 md:px-4 md:py-2 rounded-xl text-xs md:text-sm font-bold flex items-center gap-2 transition-colors ${isFollowing
-                                                        ? 'bg-gray-100 text-gray-800 hover:bg-red-50 hover:text-red-600'
-                                                        : isPending
-                                                            ? 'bg-yellow-50 text-yellow-700 border border-yellow-200'
-                                                            : 'bg-purple-600 text-white hover:bg-purple-700'
+                                                    ? 'bg-gray-100 text-gray-800 hover:bg-red-50 hover:text-red-600'
+                                                    : isPending
+                                                        ? 'bg-yellow-50 text-yellow-700 border border-yellow-200'
+                                                        : 'bg-purple-600 text-white hover:bg-purple-700'
                                                     }`}
                                             >
                                                 {isFollowing ? (

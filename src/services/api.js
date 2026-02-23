@@ -223,6 +223,16 @@ export const api = {
             return res.json();
         }
     },
+    contact: {
+        send: async (details) => {
+            const res = await fetch(`${API_URL}/contact`, {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify(details)
+            });
+            return res.json();
+        }
+    },
     notifications: {
         getNotifications: async (userId) => {
             const res = await fetch(`${API_URL}/notifications/${userId}`, { headers: getHeaders() });

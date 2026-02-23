@@ -6,11 +6,13 @@ import Button from '../components/Button';
 import ConfirmModal from '../components/ConfirmModal';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { useNavigate } from 'react-router-dom';
 import { getInitials } from '../utils/avatarUtils';
 
 const SkillFeed = () => {
     const [muted, setMuted] = useState(true);
+    const { showToast } = useToast();
     const [posts, setPosts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [deleteConfirm, setDeleteConfirm] = useState({ open: false, postId: null });
@@ -90,13 +92,13 @@ const SkillFeed = () => {
             setCommentInput("");
         } catch (error) {
             console.error("Failed to add comment", error);
-            alert("Failed to post comment");
+            showToast("Failed to post comment", "error");
         }
     };
 
     const handleFollowToggle = async () => {
-        if (!user) return alert("Please login to follow users");
-        if (!selectedPost.user_id) return alert("Invalid user");
+        if (!user) return showToast("Please login to follow users", "error");
+        if (!selectedPost.user_id) return showToast("Invalid user", "error");
         if (selectedPost.user_id === user.id) return;
 
         try {
@@ -109,7 +111,7 @@ const SkillFeed = () => {
             }
         } catch (error) {
             console.error("Failed to toggle follow", error);
-            alert("Failed to update follow status");
+            showToast("Failed to update follow status", "error");
         }
     };
 
@@ -137,7 +139,7 @@ const SkillFeed = () => {
             setSelectedPost(null);
         } catch (error) {
             console.error("Failed to delete post", error);
-            alert(`Failed to delete post: ${error.message}`);
+            showToast(`Failed to delete post: ${error.message}`, "error");
         }
     };
 

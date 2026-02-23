@@ -60,7 +60,7 @@ exports.updateProfile = async (req, res) => {
             'username', 'first_name', 'last_name', 'email',
             'phone_number', 'country_code', 'city', 'country',
             'full_name', 'avatar_url', 'headline', 'location',
-            'skills', 'experience', 'education', 'bio',
+            'experience', 'education', 'bio',
             'date_of_birth', 'website'
         ];
 

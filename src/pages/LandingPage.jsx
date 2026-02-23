@@ -68,7 +68,7 @@ const LandingPage = () => {
                         transition={{ delay: 0.8 }}
                         className="flex flex-col sm:flex-row gap-4 md:gap-6 justify-center items-center px-4"
                     >
-                        <Button variant="primary" className="w-full sm:w-auto px-8 py-4 md:px-10 md:py-5 text-lg md:text-xl shadow-xl hover:shadow-2xl hover:scale-105 transition-all text-white bg-gradient-to-r from-[var(--primary)] to-purple-600 border-none flex items-center justify-center gap-3 rounded-xl">
+                        <Button onClick={() => navigate('/auth')} variant="primary" className="w-full sm:w-auto px-8 py-4 md:px-10 md:py-5 text-lg md:text-xl shadow-xl hover:shadow-2xl hover:scale-105 transition-all text-white bg-gradient-to-r from-[var(--primary)] to-purple-600 border-none flex items-center justify-center gap-3 rounded-xl">
                             Get Started <ArrowRight className="w-5 h-5 md:w-6 md:h-6" />
                         </Button>
                         {/* <Button variant="outline" className="px-10 py-5 text-xl border-2 !hover:bg-white !hover:text-[var(--primary)] !hover:border-[var(--primary)] transition-colors">
@@ -446,7 +446,7 @@ const LandingPage = () => {
                             </h2>
 
                             <div className="flex flex-col sm:flex-row gap-4 md:gap-6 justify-center items-center">
-                                <Button className="w-full sm:w-auto !bg-white !text-purple-600 hover:!bg-gray-50 px-8 py-4 md:px-12 md:py-5 text-lg font-bold shadow-xl flex items-center justify-center gap-2 hover:scale-105 transition-transform rounded-2xl">
+                                <Button onClick={() => navigate('/auth')} className="w-full sm:w-auto !bg-white !text-purple-600 hover:!bg-gray-50 px-8 py-4 md:px-12 md:py-5 text-lg font-bold shadow-xl flex items-center justify-center gap-2 hover:scale-105 transition-transform rounded-2xl">
                                     Join Free <ArrowRight className="w-5 h-5" />
                                 </Button>
                                 <Button

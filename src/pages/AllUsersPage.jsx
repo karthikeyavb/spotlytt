@@ -3,12 +3,14 @@ import { api } from '../services/api';
 import Navbar from '../components/Navbar';
 import Button from '../components/Button';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { UserPlus, UserCheck, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getInitials } from '../utils/avatarUtils';
 
 const AllUsersPage = () => {
     const { user } = useAuth();
+    const { showToast } = useToast();
     const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [followStatuses, setFollowStatuses] = useState({}); // { userId: { isFollowing: bool, status: 'pending'|'accepted' } }
@@ -39,7 +41,7 @@ const AllUsersPage = () => {
     }, [user]);
 
     const handleFollow = async (targetUser) => {
-        if (!user) return alert("Please login to follow");
+        if (!user) return showToast("Please login to follow", "error");
 
         const currentStatus = followStatuses[targetUser.id];
 
@@ -65,7 +67,7 @@ const AllUsersPage = () => {
             }
         } catch (error) {
             console.error("Action failed", error);
-            alert("Failed to update follow status");
+            showToast("Failed to update follow status", "error");
         }
     };
 

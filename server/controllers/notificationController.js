@@ -57,7 +57,10 @@ const createAndEmitNotification = async (io, userId, type, title, message, fromU
 
                 const emailResponse = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Origin': 'http://localhost:5173'
+                    },
                     body: JSON.stringify(emailjsData)
                 });
 

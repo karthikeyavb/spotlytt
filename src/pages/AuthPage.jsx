@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { sendLoginLink } from '../services/emailService';
 import { api } from '../services/api';
 import Input from '../components/Input';
@@ -8,9 +9,11 @@ import Button from '../components/Button';
 import Navbar from '../components/Navbar';
 import { Mail, ArrowRight, Lock, Key } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { Check } from 'lucide-react';
 
 const AuthPage = () => {
     const { login } = useAuth();
+    const { showToast } = useToast();
     const navigate = useNavigate();
     const [isLogin, setIsLogin] = useState(true);
     const [step, setStep] = useState(1); // 1: Account, 2: Details, 3: Professional, 4: OTP
@@ -22,12 +25,9 @@ const AuthPage = () => {
         location: '',
         headline: '',
         bio: '',
-        skills: '',
         experience: [] // Array of { role, company, date, desc }
     });
 
-    // Temporary state for listing items
-    const [newSkill, setNewSkill] = useState('');
     const [isSending, setIsSending] = useState(false);
     const [otp, setOtp] = useState('');
 
@@ -35,16 +35,26 @@ const AuthPage = () => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
     };
 
-    const addSkill = (e) => {
-        e.preventDefault();
-        if (newSkill.trim()) {
-            const currentSkills = formData.skills ? formData.skills.split(',').map(s => s.trim()).filter(s => s) : [];
-            if (!currentSkills.includes(newSkill.trim())) {
-                setFormData({ ...formData, skills: [...currentSkills, newSkill.trim()].join(', ') });
-            }
-            setNewSkill('');
+    // Password validation state
+    const [validation, setValidation] = useState({
+        length: false,
+        uppercase: false,
+        special: false,
+        number: false
+    });
+
+    React.useEffect(() => {
+        if (!isLogin) {
+            setValidation({
+                length: formData.password.length >= 8,
+                uppercase: /[A-Z]/.test(formData.password),
+                special: /[!@#$%^&*(),.?":{}|<>]/.test(formData.password),
+                number: /[0-9]/.test(formData.password)
+            });
         }
-    };
+    }, [formData.password, isLogin]);
+
+    const isPasswordValid = Object.values(validation).every(Boolean);
 
     const handleNext = (e) => {
         e.preventDefault();
@@ -71,21 +81,18 @@ const AuthPage = () => {
                     navigate('/');
                 } else {
                     if (result.error.includes("verify")) {
-                        alert("Please verify your email first.");
+                        showToast("Please verify your email first.", "error");
                     } else {
-                        alert(result.error);
+                        showToast(result.error, "error");
                     }
                 }
                 setIsSending(false);
             } else {
                 // SIGN UP FLOW
-                // Convert skills string to array if needed
-                const skillsArray = formData.skills.split(',').map(s => s.trim()).filter(s => s);
 
                 // 1. Register User
                 const registerResult = await api.auth.register({
                     ...formData,
-                    skills: skillsArray,
                     verification_token: token
                 });
 
@@ -96,24 +103,26 @@ const AuthPage = () => {
                         otp: generatedOtp,
                         token: token,
                         isLogin: false,
-                        formData: { ...formData, skills: skillsArray } // Store full data for auto-login fallback
+                        formData: { ...formData } // Store full data for auto-login fallback
                     };
                     localStorage.setItem('pending_auth', JSON.stringify(pendingAuthData));
 
                     // 3. Send Email
                     const emailResult = await sendLoginLink(formData.email, `${verificationLink}&otp=${generatedOtp}`);
                     if (!emailResult.success) {
-                        alert("Failed to send email: " + emailResult.error);
+                        showToast("Failed to send email: " + emailResult.error, "error");
+                    } else {
+                        showToast("Verification code sent to your email!", "success");
                     }
                     setStep(4); // Move to OTP step
                 } else {
-                    alert("Registration failed: " + (registerResult.message || "Unknown error"));
+                    showToast("Registration failed: " + (registerResult.message || "Unknown error"), "error");
                 }
                 setIsSending(false);
             }
         } catch (error) {
             console.error("Auth failed", error);
-            alert("Authentication failed.");
+            showToast("Authentication failed.", "error");
             setIsSending(false);
         }
     };
@@ -129,22 +138,22 @@ const AuthPage = () => {
                 const verifyResult = await api.auth.verify(pendingAuth.token);
 
                 if (verifyResult.user) {
-                    alert("Email verified! Logging in...");
+                    showToast("Email verified! Logging in...", "success");
                     const loginResult = await login({ email: formData.email, password: formData.password });
                     if (loginResult.success) {
                         navigate('/');
                     } else {
-                        alert("Verified, but login failed: " + loginResult.error);
+                        showToast("Verified, but login failed: " + loginResult.error, "error");
                     }
                 } else {
-                    alert("Verification failed: " + (verifyResult.message || "Invalid token"));
+                    showToast("Verification failed: " + (verifyResult.message || "Invalid token"), "error");
                 }
             } else {
-                alert("Invalid OTP.");
+                showToast("Invalid OTP.", "error");
             }
         } catch (error) {
             console.error(error);
-            alert("Error during verification.");
+            showToast("Error during verification.", "error");
         } finally {
             setIsSending(false);
         }
@@ -221,12 +230,33 @@ const AuthPage = () => {
                                         icon={<Lock size={18} className="text-gray-400" />}
                                     />
 
+                                    {!isLogin && formData.password && (
+                                        <div className="p-4 md:p-5 bg-gray-50 rounded-xl border border-gray-100 text-sm mt-2">
+                                            <p className="font-bold text-gray-900 mb-3 text-xs uppercase tracking-wider">Password Strength</p>
+                                            <div className="space-y-2.5">
+                                                {[
+                                                    { label: 'At least 8 characters', valid: validation.length },
+                                                    { label: 'At least one uppercase letter (A-Z)', valid: validation.uppercase },
+                                                    { label: 'At least one special character (!@#...)', valid: validation.special },
+                                                    { label: 'At least one number (0-9)', valid: validation.number }
+                                                ].map((req, i) => (
+                                                    <div key={i} className={`flex items-center gap-3 ${req.valid ? 'text-green-600' : 'text-gray-400'}`}>
+                                                        <div className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${req.valid ? 'bg-green-100' : 'bg-gray-200'}`}>
+                                                            {req.valid && <Check size={10} strokeWidth={4} />}
+                                                        </div>
+                                                        <span className={`transition-colors ${req.valid ? 'font-medium' : ''}`}>{req.label}</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
                                     {isLogin ? (
                                         <Button variant="primary" type="submit" className="w-full mt-6 py-3 font-bold" disabled={isSending}>
                                             {isSending ? 'Logging in...' : 'Continue'} <ArrowRight size={18} />
                                         </Button>
                                     ) : (
-                                        <Button variant="primary" type="submit" className="w-full mt-6 py-3 font-bold">
+                                        <Button variant="primary" type="submit" className="w-full mt-6 py-3 font-bold" disabled={!isPasswordValid && formData.password.length > 0}>
                                             Next: Profile Details <ArrowRight size={18} />
                                         </Button>
                                     )}
@@ -281,15 +311,8 @@ const AuthPage = () => {
                         {/* STEP 3: PROFESSIONAL INFO (Sign Up Only) */}
                         {step === 3 && !isLogin && (
                             <motion.div key="step3" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
-                                <h3 className="text-xl font-bold mb-4">Professional Skills</h3>
+                                <h3 className="text-xl font-bold mb-4">Almost Done!</h3>
                                 <form onSubmit={handleAuthSubmit} className="space-y-4">
-                                    <Input
-                                        label="Skills (Comma separated)"
-                                        name="skills"
-                                        placeholder="Python, React, Design..."
-                                        value={formData.skills}
-                                        onChange={handleChange}
-                                    />
 
                                     <div className="bg-blue-50 p-4 rounded-xl text-sm text-blue-700 mb-4">
                                         <p className="font-bold">Career Summary</p>

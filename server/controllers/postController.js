@@ -162,6 +162,22 @@ exports.likePost = async (req, res) => {
             await supabase
                 .from('likes')
                 .insert([{ user_id: userId, post_id: postId }]);
+
+            // Notify post owner
+            const { data: post } = await supabase.from('posts').select('user_id').eq('id', postId).single();
+            if (post && post.user_id !== userId) {
+                const { data: liker } = await supabase.from('users').select('full_name').eq('id', userId).single();
+                const io = req.app.get('io');
+                await createAndEmitNotification(
+                    io,
+                    post.user_id,
+                    'like',
+                    'New Like',
+                    `${liker?.full_name || 'Someone'} liked your post`,
+                    userId,
+                    postId
+                );
+            }
         }
 
         res.json({ success: true });

@@ -12,7 +12,6 @@ CREATE TABLE IF NOT EXISTS users (
     -- Profile specific fields
     headline TEXT,
     location TEXT,
-    skills TEXT[], -- Array of strings
     experience JSONB, -- Array of objects: { role, company, type, date, desc }
     bio TEXT,
     

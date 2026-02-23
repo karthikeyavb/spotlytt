@@ -5,12 +5,13 @@ import {
     UserPlus, MoreHorizontal
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { getInitials } from '../utils/avatarUtils';
-
-
+import { api } from '../services/api';
 
 const SkillVideoModal = ({ video, onClose }) => {
     const { user } = useAuth();
+    const { showToast } = useToast();
     const [followed, setFollowed] = useState(false);
     const [badgeGiven, setBadgeGiven] = useState(false);
     const [commentText, setCommentText] = useState('');
@@ -50,7 +51,27 @@ const SkillVideoModal = ({ video, onClose }) => {
             setCommentText('');
         } catch (error) {
             console.error("Failed to add comment", error);
-            alert("Failed to post comment");
+            showToast("Failed to post comment", "error");
+        }
+    };
+
+    const handleGiveBadge = async () => {
+        if (!user) {
+            showToast("Please login to give a badge", "error");
+            return;
+        }
+
+        // Optimistic UI update
+        const newBadgeState = !badgeGiven;
+        setBadgeGiven(newBadgeState);
+
+        try {
+            await api.posts.like(video.id, user.id);
+        } catch (error) {
+            console.error("Failed to toggle badge", error);
+            // Revert on failure
+            setBadgeGiven(!newBadgeState);
+            showToast("Failed to process your request", "error");
         }
     };
 
@@ -163,7 +184,7 @@ const SkillVideoModal = ({ video, onClose }) => {
                                 </button>
                             </div>
                             <button
-                                onClick={() => setBadgeGiven(!badgeGiven)}
+                                onClick={handleGiveBadge}
                                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all ${badgeGiven
                                     ? 'bg-amber-100 text-amber-700 border border-amber-300'
                                     : 'bg-gray-100 text-gray-600 hover:bg-amber-50 hover:text-amber-600 border border-gray-200'

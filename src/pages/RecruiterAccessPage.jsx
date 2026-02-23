@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
+import { sendContactEmail } from '../services/emailService';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import Button from '../components/Button';
 import { motion } from 'framer-motion';
 import { countryCodes } from '../constants/countryCodes';
+import { useToast } from '../context/ToastContext';
 
 const RecruiterAccessPage = () => {
+    const { showToast } = useToast();
     const [formData, setFormData] = useState({
         name: '',
         company: '',
@@ -17,15 +20,32 @@ const RecruiterAccessPage = () => {
         phone: ''
     });
 
+    const [isSending, setIsSending] = useState(false);
+
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        // Handle form submission logic here
-        console.log('Form submitted:', formData);
-        alert("Thanks for your interest! We'll be in touch soon.");
+        setIsSending(true);
+        const result = await sendContactEmail(formData, "Recruiter Access Request");
+        if (result.success) {
+            showToast("Thanks for your interest! We'll be in touch soon.", "success");
+            setFormData({
+                name: '',
+                company: '',
+                jobTitle: '',
+                companyPosition: '',
+                description: '',
+                email: '',
+                countryCode: '+1',
+                phone: ''
+            });
+        } else {
+            showToast("Failed to send request. Please try again.", "error");
+        }
+        setIsSending(false);
     };
 
     return (
@@ -181,9 +201,10 @@ const RecruiterAccessPage = () => {
 
                                     <Button
                                         type="submit"
-                                        className="w-full py-3.5 md:py-4 text-lg font-bold bg-purple-600 hover:bg-purple-700 text-white shadow-lg mt-2"
+                                        disabled={isSending}
+                                        className="w-full py-3.5 md:py-4 text-lg font-bold bg-purple-600 hover:bg-purple-700 text-white shadow-lg mt-2 disabled:opacity-70 disabled:cursor-not-allowed"
                                     >
-                                        Send
+                                        {isSending ? 'Sending...' : 'Send'}
                                     </Button>
                                     <p className="text-xs text-gray-500 text-center mt-4">
                                         By requesting access, you agree to Spotytt's Terms of Service and Privacy Policy.

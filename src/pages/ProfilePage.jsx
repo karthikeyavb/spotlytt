@@ -3,17 +3,19 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
 import { useNavigate, useParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MapPin, Video, Mic, Users, Play, Pause, Settings, Plus, X, Trash2, MessageSquare, UploadCloud } from 'lucide-react';
+import { MapPin, Video, Mic, Users, Play, Pause, Settings, Plus, X, Trash2, MessageSquare, UploadCloud, Briefcase } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Button from '../components/Button';
 import MediaRecorderModal from '../components/MediaRecorderModal';
 import ConfirmModal from '../components/ConfirmModal';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { supabase } from '../supabaseClient';
 import { getInitials } from '../utils/avatarUtils';
 
 const ProfilePage = () => {
-    const { user } = useAuth();
+    const { user, updateUser } = useAuth();
+    const { showToast } = useToast();
     const [activeTab, setActiveTab] = useState('videos');
     const [showFab, setShowFab] = useState(false);
     const [profileData, setProfileData] = useState(null);
@@ -35,7 +37,6 @@ const ProfilePage = () => {
     const fileInputRef = React.useRef(null);
 
     const navigate = useNavigate();
-    const { updateUser } = useAuth(); // Needed for location update
 
     // Location feature removed as per request
 
@@ -46,7 +47,7 @@ const ProfilePage = () => {
     };
 
     const handleFollowToggle = async () => {
-        if (!user) return alert("Please login to follow users");
+        if (!user) return showToast("Please login to follow users", "error");
         if (isOwnProfile) return;
 
         try {
@@ -57,18 +58,22 @@ const ProfilePage = () => {
                 if (isFollowing) {
                     setProfileData(prev => ({ ...prev, followers_count: Math.max(0, (prev.followers_count || 0) - 1) }));
                 }
+                showToast("Unfollowed user", "success");
             } else {
                 const res = await api.users.follow(profileData.id, user.id);
                 // logic based on response
                 if (res.message === "Follow request sent") {
                     setIsPending(true);
+                    showToast("Follow request sent", "info");
                 } else {
                     setIsFollowing(true);
                     setProfileData(prev => ({ ...prev, followers_count: (prev.followers_count || 0) + 1 }));
+                    showToast("Followed user", "success");
                 }
             }
         } catch (error) {
             console.error("Failed to toggle follow", error);
+            showToast("Failed to toggle follow", "error");
         }
     };
 
@@ -120,10 +125,10 @@ const ProfilePage = () => {
                 audios_count: type === 'audio' ? (prev.audios_count || 0) + 1 : (prev.audios_count || 0)
             }) : prev);
 
-            alert(`${type === 'video' ? 'Video' : 'Audio'} uploaded and posted successfully!`);
+            showToast(`${type === 'video' ? 'Video' : 'Audio'} uploaded and posted successfully!`, "success");
         } catch (error) {
             console.error("Failed to post media", error);
-            alert(`Failed to save post: ${error.message || JSON.stringify(error)} `);
+            showToast(`Failed to save post: ${error.message || JSON.stringify(error)} `, "error");
         }
     };
 
@@ -134,7 +139,7 @@ const ProfilePage = () => {
         // 1. Size Limit (30MB)
         const maxSize = 30 * 1024 * 1024; // 30MB
         if (file.size > maxSize) {
-            alert("File size exceeds 30MB limit.");
+            showToast("File size exceeds 30MB limit.", "error");
             event.target.value = null;
             return;
         }
@@ -148,7 +153,7 @@ const ProfilePage = () => {
             video.onloadedmetadata = function () {
                 window.URL.revokeObjectURL(video.src);
                 if (video.duration > 90) {
-                    alert("Video duration exceeds 90 seconds limit.");
+                    showToast("Video duration exceeds 90 seconds limit.", "error");
                     event.target.value = null;
                     return;
                 }
@@ -158,7 +163,7 @@ const ProfilePage = () => {
                 setShowFab(false);
             }
             video.onerror = function () {
-                alert("Invalid video file.");
+                showToast("Invalid video file.", "error");
                 event.target.value = null;
             }
             video.src = URL.createObjectURL(file);
@@ -197,9 +202,10 @@ const ProfilePage = () => {
             }
 
             setDeleteConfirm({ open: false, postId: null });
+            showToast("Post deleted successfully", "success");
         } catch (error) {
             console.error("Failed to delete post", error);
-            alert(`Failed to delete post: ${error.message}`);
+            showToast(`Failed to delete post: ${error.message}`, "error");
         }
     };
 
@@ -349,8 +355,8 @@ const ProfilePage = () => {
                     <div className="bg-white p-1.5 rounded-full shadow-sm border border-gray-100 inline-flex min-w-max">
                         {[
                             { id: 'videos', label: 'videos', icon: Video },
-                            { id: 'audio', label: 'voice', icon: Mic },
-                            { id: 'skills', label: 'skills', icon: Users },
+                            { id: 'audio', label: 'audios', icon: Mic },
+                            { id: 'experience', label: 'experience', icon: Briefcase },
                         ].map((tab) => (
                             <button
                                 key={tab.id}
@@ -472,7 +478,7 @@ const ProfilePage = () => {
                                                 </div>
                                                 <div>
                                                     <div className="bg-black text-white text-[10px] font-bold px-2 py-0.5 rounded-full inline-block mb-2 tracking-wider">
-                                                        VOICE
+                                                        AUDIOS
                                                     </div>
                                                     <h3 className="font-bold text-base md:text-lg text-gray-900 leading-tight group-hover:text-purple-600 transition-colors">
                                                         {item.title}
@@ -504,32 +510,9 @@ const ProfilePage = () => {
                             </div>
                         )}
 
-                        {/* SKILLS TAB */}
-                        {activeTab === 'skills' && (
+                        {/* EXPERIENCE TAB */}
+                        {activeTab === 'experience' && (
                             <div className="max-w-4xl mx-auto space-y-6 md:space-y-8">
-                                {/* Skills List */}
-                                <div className="bg-white rounded-[2rem] p-6 md:p-10 shadow-sm border border-gray-100">
-                                    <div className="flex items-center gap-3 mb-6 justify-between">
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-8 h-1 bg-purple-600 rounded-full"></div>
-                                            <h3 className="text-lg font-bold tracking-wider uppercase text-gray-900">SKILLS</h3>
-                                        </div>
-                                        <Button variant="ghost" className="text-purple-600 text-sm font-bold" onClick={() => navigate('/settings')}>
-                                            Edit
-                                        </Button>
-                                    </div>
-                                    <div className="flex flex-wrap gap-2 md:gap-3">
-                                        {(displayData.skills || []).map((skill, index) => (
-                                            <span key={index} className="bg-purple-50 text-purple-700 px-3 py-1.5 md:px-4 md:py-2 rounded-xl text-xs md:text-sm font-bold border border-purple-100">
-                                                {skill}
-                                            </span>
-                                        ))}
-                                        {(!displayData.skills || displayData.skills.length === 0) && (
-                                            <p className="text-gray-500 italic">No skills added yet.</p>
-                                        )}
-                                    </div>
-                                </div>
-
                                 {/* Career Summary */}
                                 <div className="bg-white rounded-[2rem] p-6 md:p-10 shadow-sm border border-gray-100">
                                     <div className="flex items-center gap-3 mb-8 justify-between">
@@ -634,7 +617,6 @@ const ProfilePage = () => {
                 </AnimatePresence>
             </div>
 
-            {/* Floating Action Button (Preserved) */}
             {/* Floating Action Button (Enhanced) */}
             <div className="fixed bottom-8 right-8 z-50 flex flex-col items-end">
                 <AnimatePresence>
@@ -645,14 +627,14 @@ const ProfilePage = () => {
                             exit={{ opacity: 0, scale: 0.8, y: 10 }}
                             className="mb-6 flex flex-col gap-4 items-end"
                         >
-                            <Button variant="secondary" onClick={() => handleOpenRecorder('video')} className="shadow-xl flex items-center gap-3 px-6 py-4 rounded-2xl text-lg font-bold hover:bg-purple-50 transition-colors whitespace-nowrap">
-                                <Video size={24} className="text-purple-600" /> Record Video
+                            <Button variant="secondary" onClick={() => handleOpenRecorder('video')} className="group shadow-xl flex items-center gap-3 px-6 py-4 rounded-2xl text-lg font-bold hover:bg-purple-600 hover:text-white transition-colors whitespace-nowrap">
+                                <Video size={24} className="text-purple-600 group-hover:text-white transition-colors" /> Record Video
                             </Button>
-                            <Button variant="secondary" onClick={() => handleOpenRecorder('audio')} className="shadow-xl flex items-center gap-3 px-6 py-4 rounded-2xl text-lg font-bold hover:bg-purple-50 transition-colors whitespace-nowrap">
-                                <Mic size={24} className="text-purple-600" /> Record Voice
+                            <Button variant="secondary" onClick={() => handleOpenRecorder('audio')} className="group shadow-xl flex items-center gap-3 px-6 py-4 rounded-2xl text-lg font-bold hover:bg-purple-600 hover:text-white transition-colors whitespace-nowrap">
+                                <Mic size={24} className="text-purple-600 group-hover:text-white transition-colors" /> Record Voice
                             </Button>
-                            <Button variant="secondary" onClick={triggerFileUpload} className="shadow-xl flex items-center gap-3 px-6 py-4 rounded-2xl text-lg font-bold hover:bg-purple-50 transition-colors whitespace-nowrap">
-                                <UploadCloud size={24} className="text-purple-600" /> Upload File
+                            <Button variant="secondary" onClick={triggerFileUpload} className="group shadow-xl flex items-center gap-3 px-6 py-4 rounded-2xl text-lg font-bold hover:bg-purple-600 hover:text-white transition-colors whitespace-nowrap">
+                                <UploadCloud size={24} className="text-purple-600 group-hover:text-white transition-colors" /> Upload File
                             </Button>
                         </motion.div>
                     )}
@@ -660,7 +642,7 @@ const ProfilePage = () => {
 
                 <button
                     onClick={() => setShowFab(!showFab)}
-                    className={`w-20 h-20 rounded-full flex items-center justify-center shadow-2xl transition-all duration-300 hover:scale-110 ${showFab ? 'bg-gray-900 rotate-45' : 'bg-gradient-to-r from-purple-600 to-pink-600 hover:shadow-purple-500/50'} `}
+                    className={`w-20 h-20 rounded-full flex items-center justify-center shadow-2xl transition-all duration-300 hover:scale-110 ${showFab ? 'bg-gray-900 rotate-45' : 'bg-purple-600 hover:bg-purple-600 hover:shadow-purple-500/50'} `}
                 >
                     {showFab ? <X className="text-white w-10 h-10" /> : <Plus className="text-white w-10 h-10" />}
                 </button>
