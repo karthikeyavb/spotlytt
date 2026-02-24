@@ -34,8 +34,8 @@ const LandingPage = () => {
                         className="mb-8"
                     >
                         <h1 className="font-extrabold tracking-tighter leading-tight md:leading-none mb-6">
-                            <span className="block text-3xl sm:text-5xl md:text-7xl lg:text-8xl text-transparent bg-clip-text bg-gradient-to-r from-[var(--primary)] via-purple-500 to-pink-500 drop-shadow-2xl filter hover:brightness-110 transition-all cursor-default select-none py-2 md:py-4 px-2">
-                                Skill Discovery <br className="hidden md:block" /> Platform for Modern Professionals
+                            <span className="block text-3xl sm:text-4xl md:text-5xl lg:text-6xl text-transparent bg-clip-text bg-gradient-to-r from-[var(--primary)] via-purple-500 to-pink-500 drop-shadow-2xl filter hover:brightness-110 transition-all cursor-default select-none py-2 md:py-4 px-2">
+                                Skill Discovery <br /> Platform for Modern Professionals
                             </span>
                         </h1>
                         <motion.div
@@ -59,7 +59,7 @@ const LandingPage = () => {
                         transition={{ delay: 0.6 }}
                         className="text-lg md:text-2xl text-black mb-10 md:mb-12 max-w-2xl mx-auto leading-relaxed px-4"
                     >
-                        Show how you think, learn and apply your skills through short videos and audio. Build your visibility beyond resumes and job applications
+                        Show how you think, learn and apply your skills through short videos and audios. Build your visibility beyond resumes and job applications
                     </motion.p>
 
                     <motion.div

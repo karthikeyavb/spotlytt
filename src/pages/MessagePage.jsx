@@ -6,9 +6,11 @@ import { useAuth } from '../context/AuthContext';
 import { io } from 'socket.io-client';
 import EmojiPicker from 'emoji-picker-react';
 import { getInitials } from '../utils/avatarUtils';
+import { useNavigate } from 'react-router-dom';
 
 const MessagePage = () => {
     const { user } = useAuth(); // Assuming AuthContext provides user
+    const navigate = useNavigate();
     const [activeChat, setActiveChat] = useState(null);
     const [showChatMobile, setShowChatMobile] = useState(false);
     const [conversations, setConversations] = useState([]);
@@ -266,7 +268,15 @@ const MessagePage = () => {
                                     >
                                         <ChevronLeft size={24} />
                                     </button>
-                                    <div className="w-8 h-8 md:w-10 md:h-10 bg-gray-200 rounded-full flex items-center justify-center font-bold text-gray-500 overflow-hidden">
+                                    <div
+                                        className="w-8 h-8 md:w-10 md:h-10 bg-gray-200 rounded-full flex items-center justify-center font-bold text-gray-500 overflow-hidden cursor-pointer"
+                                        onClick={() => {
+                                            const chat = conversations.find(c => c.id === activeChat);
+                                            if (chat && chat.partnerId) {
+                                                navigate(`/profile/${chat.partnerId}`);
+                                            }
+                                        }}
+                                    >
                                         {conversations.find(c => c.id === activeChat)?.avatar ? (
                                             <img src={conversations.find(c => c.id === activeChat).avatar} alt="Profile" className="w-full h-full object-cover" />
                                         ) : (
@@ -274,7 +284,17 @@ const MessagePage = () => {
                                         )}
                                     </div>
                                     <div>
-                                        <h4 className="font-bold text-sm md:text-base">{conversations.find(c => c.id === activeChat)?.name}</h4>
+                                        <h4
+                                            className="font-bold text-sm md:text-base cursor-pointer hover:underline"
+                                            onClick={() => {
+                                                const chat = conversations.find(c => c.id === activeChat);
+                                                if (chat && chat.partnerId) {
+                                                    navigate(`/profile/${chat.partnerId}`);
+                                                }
+                                            }}
+                                        >
+                                            {conversations.find(c => c.id === activeChat)?.name}
+                                        </h4>
                                         {(() => {
                                             const chat = conversations.find(c => c.id === activeChat);
                                             // Identify the OTHER participant ID. 

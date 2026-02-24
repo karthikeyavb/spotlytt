@@ -120,6 +120,7 @@ app.use('/api/debug', require('./routes/debug'));
 app.use('/api/account', require('./routes/account'));
 app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/contact', require('./routes/contact'));
+app.use('/api/admin', require('./routes/admin'));
 
 // Cron Jobs
 const cron = require('node-cron');

@@ -8,7 +8,7 @@ const Footer = () => {
             <div className="container mx-auto px-6 md:px-4 grid grid-cols-1 md:grid-cols-4 gap-10 md:gap-8 text-center md:text-left">
                 <div className="col-span-1 md:col-span-1">
                     <h3 className="text-2xl font-bold font-heading mb-4 text-[var(--primary-light)]">Spotlytt</h3>
-                    <p className="text-gray-400 leading-relaxed">A skill discovery platform where candidates showcase their real abilities through short video and audio</p>
+                    <p className="text-gray-400 leading-relaxed">A skill discovery platform where candidates showcase their real abilities through short videos and audios.</p>
                     <div className="mt-8 pt-8 border-t border-gray-800 text-gray-500 text-sm md:text-base">
                         © {new Date().getFullYear()} Spotlytt. All rights reserved.
                     </div>

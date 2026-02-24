@@ -193,6 +193,11 @@ const PrivacyPolicyPage = () => {
 
                                 <h3 className="text-xl mt-8 mb-4">5.4. Contact Information</h3>
                                 <p>You can contact us or use other options to resolve any complaints. If you have questions or complaints regarding this Policy, please first contact Spotlytt online or can also reach us by physical mail.</p>
+                                <div className="mt-6">
+                                    <a href="/contact" className="inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-[var(--primary)] hover:bg-purple-700 transition-colors">
+                                        Contact Support
+                                    </a>
+                                </div>
                             </section>
 
                         </div>

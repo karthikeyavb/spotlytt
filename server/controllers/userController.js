@@ -25,25 +25,10 @@ exports.getProfile = async (req, res) => {
             .select('*', { count: 'exact', head: true })
             .eq('follower_id', id);
 
-        // Get media counts
-        const { count: videosCount } = await supabase
-            .from('posts')
-            .select('*', { count: 'exact', head: true })
-            .eq('user_id', id)
-            .eq('media_type', 'video');
-
-        const { count: audiosCount } = await supabase
-            .from('posts')
-            .select('*', { count: 'exact', head: true })
-            .eq('user_id', id)
-            .eq('media_type', 'audio');
-
         res.json({
             ...user,
             followers_count: followersCount || 0,
-            following_count: followingCount || 0,
-            videos_count: videosCount || 0,
-            audios_count: audiosCount || 0
+            following_count: followingCount || 0
         });
     } catch (err) {
         res.status(500).json({ message: 'Server error' });
@@ -60,8 +45,7 @@ exports.updateProfile = async (req, res) => {
             'username', 'first_name', 'last_name', 'email',
             'phone_number', 'country_code', 'city', 'country',
             'full_name', 'avatar_url', 'headline', 'location',
-            'experience', 'education', 'bio',
-            'date_of_birth', 'website'
+            'experience', 'education', 'bio', 'website'
         ];
 
         const filteredUpdates = {};

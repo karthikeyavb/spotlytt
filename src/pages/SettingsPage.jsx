@@ -9,6 +9,7 @@ import { supabase } from '../supabaseClient';
 import { useToast } from '../context/ToastContext';
 import { api } from '../services/api';
 import { sendLoginLink, sendContactEmail } from '../services/emailService';
+import { locations } from '../constants/locations';
 
 // ─── Payment Section Component ─────────────────────────────────────
 const PLANS = {
@@ -246,9 +247,6 @@ const SettingsPage = () => {
         phone_number: '',
         city: '',
         country: '',
-        dob_day: '',
-        dob_month: '',
-        dob_year: '',
     });
     const [avatarPreview, setAvatarPreview] = useState(null);
     const [avatarFile, setAvatarFile] = useState(null);
@@ -315,29 +313,6 @@ const SettingsPage = () => {
         { code: '+51', country: 'PE', flag: '🇵🇪', name: 'Peru' },
     ];
 
-    // Location data
-    const locations = [
-        'New York, United States', 'Los Angeles, United States', 'Chicago, United States', 'San Francisco, United States',
-        'Seattle, United States', 'Austin, United States', 'Boston, United States', 'Miami, United States',
-        'London, United Kingdom', 'Manchester, United Kingdom', 'Edinburgh, United Kingdom',
-        'Toronto, Canada', 'Vancouver, Canada', 'Montreal, Canada',
-        'Mumbai, India', 'Bangalore, India', 'Delhi, India', 'Hyderabad, India', 'Chennai, India', 'Pune, India',
-        'Sydney, Australia', 'Melbourne, Australia', 'Brisbane, Australia',
-        'Berlin, Germany', 'Munich, Germany', 'Frankfurt, Germany',
-        'Paris, France', 'Lyon, France', 'Marseille, France',
-        'Tokyo, Japan', 'Osaka, Japan',
-        'Beijing, China', 'Shanghai, China', 'Shenzhen, China',
-        'Seoul, South Korea', 'Busan, South Korea',
-        'São Paulo, Brazil', 'Rio de Janeiro, Brazil',
-        'Mexico City, Mexico', 'Dubai, UAE', 'Abu Dhabi, UAE',
-        'Singapore, Singapore', 'Kuala Lumpur, Malaysia',
-        'Bangkok, Thailand', 'Jakarta, Indonesia',
-        'Amsterdam, Netherlands', 'Stockholm, Sweden', 'Oslo, Norway',
-        'Copenhagen, Denmark', 'Zurich, Switzerland', 'Dublin, Ireland',
-        'Lisbon, Portugal', 'Madrid, Spain', 'Barcelona, Spain',
-        'Rome, Italy', 'Milan, Italy', 'Tel Aviv, Israel',
-        'Cape Town, South Africa', 'Lagos, Nigeria', 'Nairobi, Kenya', 'Cairo, Egypt',
-    ];
 
     const filteredCountryCodes = countryCodes.filter(c =>
         c.name.toLowerCase().includes(countryCodeSearch.toLowerCase()) ||
@@ -352,13 +327,6 @@ const SettingsPage = () => {
     // Load user data into form
     useEffect(() => {
         if (user) {
-            let dobDay = '', dobMonth = '', dobYear = '';
-            if (user.date_of_birth) {
-                const dob = new Date(user.date_of_birth);
-                dobDay = String(dob.getDate());
-                dobMonth = String(dob.getMonth() + 1);
-                dobYear = String(dob.getFullYear());
-            }
             setProfileForm({
                 first_name: user.first_name || '',
                 last_name: user.last_name || '',
@@ -368,9 +336,6 @@ const SettingsPage = () => {
                 phone_number: user.phone_number || '',
                 city: user.city || '',
                 country: user.country || '',
-                dob_day: dobDay,
-                dob_month: dobMonth,
-                dob_year: dobYear,
             });
             setAvatarPreview(user.avatar_url || null);
             if (user.city && user.country) {
@@ -430,12 +395,6 @@ const SettingsPage = () => {
                 }
             }
 
-            // Build date_of_birth
-            let dateOfBirth = null;
-            if (profileForm.dob_year && profileForm.dob_month && profileForm.dob_day) {
-                dateOfBirth = `${profileForm.dob_year}-${String(profileForm.dob_month).padStart(2, '0')}-${String(profileForm.dob_day).padStart(2, '0')}`;
-            }
-
             const updates = {
                 first_name: profileForm.first_name,
                 last_name: profileForm.last_name,
@@ -447,7 +406,6 @@ const SettingsPage = () => {
                 city: profileForm.city,
                 country: profileForm.country,
                 avatar_url: avatarUrl,
-                date_of_birth: dateOfBirth,
             };
 
             await updateUser(updates);
@@ -911,8 +869,13 @@ const SettingsPage = () => {
                                         <Phone size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
                                         <input
                                             type="tel"
+                                            maxLength="10"
                                             value={profileForm.phone_number}
-                                            onChange={(e) => handleProfileChange('phone_number', e.target.value)}
+                                            onChange={(e) => {
+                                                let onlyNums = e.target.value.replace(/[^0-9]/g, '');
+                                                if (onlyNums.length > 10) onlyNums = onlyNums.slice(0, 10);
+                                                handleProfileChange('phone_number', onlyNums);
+                                            }}
                                             className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 bg-gray-50/50 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-400 transition-all"
                                             placeholder="Enter phone number"
                                         />
@@ -959,49 +922,6 @@ const SettingsPage = () => {
                                             </div>
                                         </div>
                                     )}
-                                </div>
-                            </div>
-
-                            {/* Date of Birth */}
-                            <div>
-                                <label className="block text-sm font-semibold text-gray-700 mb-2">Date of Birth</label>
-                                <div className="grid grid-cols-3 gap-3">
-                                    {/* Day */}
-                                    <div className="relative">
-                                        <select
-                                            value={profileForm.dob_day}
-                                            onChange={(e) => handleProfileChange('dob_day', e.target.value)}
-                                            className="w-full appearance-none px-4 py-3 rounded-xl border border-gray-200 bg-gray-50/50 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-400 transition-all text-sm cursor-pointer"
-                                        >
-                                            <option value="">DD</option>
-                                            {days.map(d => <option key={d} value={d}>{String(d).padStart(2, '0')}</option>)}
-                                        </select>
-                                        <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                                    </div>
-                                    {/* Month */}
-                                    <div className="relative">
-                                        <select
-                                            value={profileForm.dob_month}
-                                            onChange={(e) => handleProfileChange('dob_month', e.target.value)}
-                                            className="w-full appearance-none px-4 py-3 rounded-xl border border-gray-200 bg-gray-50/50 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-400 transition-all text-sm cursor-pointer"
-                                        >
-                                            <option value="">MM</option>
-                                            {months.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
-                                        </select>
-                                        <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                                    </div>
-                                    {/* Year */}
-                                    <div className="relative">
-                                        <select
-                                            value={profileForm.dob_year}
-                                            onChange={(e) => handleProfileChange('dob_year', e.target.value)}
-                                            className="w-full appearance-none px-4 py-3 rounded-xl border border-gray-200 bg-gray-50/50 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-400 transition-all text-sm cursor-pointer"
-                                        >
-                                            <option value="">YYYY</option>
-                                            {years.map(y => <option key={y} value={y}>{y}</option>)}
-                                        </select>
-                                        <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                                    </div>
                                 </div>
                             </div>
                         </div>

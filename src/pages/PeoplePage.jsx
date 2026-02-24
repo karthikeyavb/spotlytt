@@ -99,7 +99,7 @@ const PeoplePage = () => {
                 <div className="flex flex-col lg:flex-row gap-8">
                     {/* Left Column: Discover People */}
                     <div className="w-full lg:w-2/3">
-                        <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-6 md:mb-8">Discover People</h1>
+                        <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-6 md:mb-8">Discover New People</h1>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
                             {users.map((targetUser) => {
@@ -162,7 +162,7 @@ const PeoplePage = () => {
                     </div>
 
                     {/* Right Column: Follow Requests */}
-                    <div className="w-full lg:w-1/3 mt-8 lg:mt-0">
+                    <div className="w-full lg:w-1/3 mt-8 lg:mt-[72px]">
                         <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 sticky top-24">
                             <h2 className="text-xl font-bold text-gray-900 mb-6 flex items-center justify-between">
                                 Follow Requests

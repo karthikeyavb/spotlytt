@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { sendContactEmail } from '../services/emailService';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
@@ -6,6 +6,7 @@ import Button from '../components/Button';
 import { motion } from 'framer-motion';
 import { countryCodes } from '../constants/countryCodes';
 import { useToast } from '../context/ToastContext';
+import { ChevronDown, Search, Phone } from 'lucide-react';
 
 const RecruiterAccessPage = () => {
     const { showToast } = useToast();
@@ -22,8 +23,33 @@ const RecruiterAccessPage = () => {
 
     const [isSending, setIsSending] = useState(false);
 
+    const [showCountryCodeDropdown, setShowCountryCodeDropdown] = useState(false);
+    const [countryCodeSearch, setCountryCodeSearch] = useState('');
+    const countryCodeRef = useRef(null);
+
+    const filteredCountryCodes = countryCodes.filter(c =>
+        c.name.toLowerCase().includes(countryCodeSearch.toLowerCase()) ||
+        c.code.includes(countryCodeSearch)
+    );
+
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (countryCodeRef.current && !countryCodeRef.current.contains(e.target)) {
+                setShowCountryCodeDropdown(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
     const handleChange = (e) => {
-        setFormData({ ...formData, [e.target.name]: e.target.value });
+        if (e.target.name === 'phone') {
+            let onlyNums = e.target.value.replace(/[^0-9]/g, '');
+            if (onlyNums.length > 10) onlyNums = onlyNums.slice(0, 10);
+            setFormData({ ...formData, phone: onlyNums });
+        } else {
+            setFormData({ ...formData, [e.target.name]: e.target.value });
+        }
     };
 
     const handleSubmit = async (e) => {
@@ -174,28 +200,68 @@ const RecruiterAccessPage = () => {
                                     </div>
                                     <div>
                                         <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-1">Contact Number (Optional)</label>
-                                        <div className="flex gap-2">
-                                            <select
-                                                name="countryCode"
-                                                value={formData.countryCode}
-                                                onChange={handleChange}
-                                                className="w-1/3 px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all bg-white"
-                                            >
-                                                {countryCodes.map((country, index) => (
-                                                    <option key={`${country.code}-${index}`} value={country.code}>
-                                                        {country.code} ({country.name})
-                                                    </option>
-                                                ))}
-                                            </select>
-                                            <input
-                                                type="tel"
-                                                id="phone"
-                                                name="phone"
-                                                className="w-2/3 px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all"
-                                                placeholder="555-000-0000"
-                                                value={formData.phone}
-                                                onChange={handleChange}
-                                            />
+                                        <div className="flex gap-3">
+                                            {/* Country Code Dropdown */}
+                                            <div className="relative" ref={countryCodeRef} style={{ minWidth: '130px' }}>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => { setShowCountryCodeDropdown(!showCountryCodeDropdown); setCountryCodeSearch(''); }}
+                                                    className="w-full h-[52px] flex items-center justify-between px-3 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all text-sm"
+                                                >
+                                                    <span className="font-medium text-gray-700">{formData.countryCode}</span>
+                                                    <ChevronDown size={14} className="text-gray-400" />
+                                                </button>
+                                                {showCountryCodeDropdown && (
+                                                    <div className="absolute top-full left-0 mt-1 w-64 bg-white rounded-xl shadow-xl border border-gray-100 z-50 overflow-hidden">
+                                                        <div className="p-2 border-b border-gray-100">
+                                                            <div className="relative">
+                                                                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                                                                <input
+                                                                    type="text"
+                                                                    value={countryCodeSearch}
+                                                                    onChange={(e) => setCountryCodeSearch(e.target.value)}
+                                                                    placeholder="Search country..."
+                                                                    className="w-full pl-8 pr-3 py-2 text-sm rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                                                                    autoFocus
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                        <div className="max-h-48 overflow-y-auto w-full text-left">
+                                                            {filteredCountryCodes.map((c, i) => (
+                                                                <button
+                                                                    key={`${c.code}-${i}`}
+                                                                    type="button"
+                                                                    onClick={() => {
+                                                                        setFormData({ ...formData, countryCode: c.code });
+                                                                        setShowCountryCodeDropdown(false);
+                                                                    }}
+                                                                    className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-purple-50 transition-colors ${formData.countryCode === c.code ? 'bg-purple-50 text-purple-600' : 'text-gray-700'}`}
+                                                                >
+                                                                    <span className="flex-grow text-left">{c.name}</span>
+                                                                    <span className="text-gray-400 font-mono text-xs">{c.code}</span>
+                                                                </button>
+                                                            ))}
+                                                            {filteredCountryCodes.length === 0 && (
+                                                                <div className="px-3 py-4 text-center text-sm text-gray-400">No results found</div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                            {/* Phone Number Input */}
+                                            <div className="relative flex-grow">
+                                                <Phone size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                                                <input
+                                                    type="tel"
+                                                    id="phone"
+                                                    name="phone"
+                                                    maxLength="10"
+                                                    className="w-full h-[52px] pl-11 pr-4 rounded-xl border border-gray-300 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all"
+                                                    placeholder="Enter phone number"
+                                                    value={formData.phone}
+                                                    onChange={handleChange}
+                                                />
+                                            </div>
                                         </div>
                                     </div>
 

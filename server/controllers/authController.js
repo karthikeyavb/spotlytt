@@ -9,7 +9,29 @@ const supabase = require('../config/supabase');
 
 exports.register = async (req, res) => {
     try {
-        const { email, password, name, role, verification_token } = req.body;
+        const { email, password, name, role, verification_token, countryCode, phone, location, headline, bio, experience } = req.body;
+
+        // Parse name
+        let first_name = null;
+        let last_name = null;
+        if (name) {
+            const nameParts = name.trim().split(' ');
+            first_name = nameParts[0];
+            last_name = nameParts.slice(1).join(' ') || null;
+        }
+
+        // Parse location
+        let city = null;
+        let country = null;
+        if (location) {
+            const locationParts = location.split(',').map(part => part.trim());
+            city = locationParts[0] || null;
+            country = locationParts[1] || null;
+        }
+
+        // Generate username
+        const usernameBase = email.split('@')[0].replace(/[^a-zA-Z0-9]/g, '');
+        const username = `${usernameBase}${Math.floor(Math.random() * 1000)}`;
 
         // Check if user exists
         const { data: existingUser } = await supabase
@@ -26,11 +48,18 @@ exports.register = async (req, res) => {
                     .update({
                         password_hash: password, // Update password in case changed
                         full_name: name,
+                        first_name: first_name,
+                        last_name: last_name,
+                        username: username,
+                        country_code: countryCode || '+1',
+                        phone_number: phone,
+                        city: city,
+                        country: country,
                         verification_token: verification_token,
-                        headline: req.body.headline,
-                        bio: req.body.bio,
-                        location: req.body.location,
-                        experience: req.body.experience
+                        headline: headline,
+                        bio: bio,
+                        location: location,
+                        experience: experience
                     })
                     .eq('email', email)
                     .select()
@@ -52,14 +81,21 @@ exports.register = async (req, res) => {
                     email,
                     password_hash: hashedPassword,
                     full_name: name,
+                    first_name: first_name,
+                    last_name: last_name,
+                    username: username,
+                    country_code: countryCode || '+1',
+                    phone_number: phone,
+                    city: city,
+                    country: country,
                     role: role || 'user',
                     verification_token: verification_token,
                     is_verified: false,
                     // Extended Profile Fields
-                    headline: req.body.headline,
-                    bio: req.body.bio,
-                    location: req.body.location,
-                    experience: req.body.experience || [] // JSONB array
+                    headline: headline,
+                    bio: bio,
+                    location: location,
+                    experience: experience || [] // JSONB array
                 }
             ])
             .select()

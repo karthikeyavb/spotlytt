@@ -84,21 +84,6 @@ exports.createPost = async (req, res) => {
 
         if (error) throw error;
 
-        // Increment media count
-        const mediaType = req.body.mediaType || 'video';
-        const { data: userRecord } = await supabase.from('users').select('videos_count, audios_count').eq('id', userId).single();
-
-        const updateCountObj = {};
-        if (mediaType === 'video') {
-            updateCountObj.videos_count = (userRecord?.videos_count || 0) + 1;
-        } else if (mediaType === 'audio') {
-            updateCountObj.audios_count = (userRecord?.audios_count || 0) + 1;
-        }
-
-        if (Object.keys(updateCountObj).length > 0) {
-            await supabase.from('users').update(updateCountObj).eq('id', userId);
-        }
-
         // Fetch poster details
         const { data: poster } = await supabase.from('users').select('full_name').eq('id', userId).single();
 
@@ -224,6 +209,7 @@ exports.deletePost = async (req, res) => {
                 if (mediaMatch && mediaMatch[1]) {
                     filePath = mediaMatch[1];
                     if (filePath.includes('?')) filePath = filePath.split('?')[0];
+                    if (filePath.includes(';')) filePath = filePath.split(';')[0]; // Strip URL parameters like codecs=opus
                     filePath = decodeURIComponent(filePath);
 
                     const { data: removeData, error: removeError } = await supabase.storage
@@ -231,12 +217,13 @@ exports.deletePost = async (req, res) => {
                         .remove([filePath]);
 
                     if (removeError) {
-                        // Silent error or console.error for storage
+                        console.error('Storage remove error:', removeError);
                     } else {
-                        // Success
+                        console.log('Successfully removed from storage:', filePath, removeData);
                     }
                 }
             } catch (storageErr) {
+                console.error('Storage catch error:', storageErr);
             }
         } else {
             // No media_url
@@ -250,21 +237,6 @@ exports.deletePost = async (req, res) => {
 
         if (deleteError) {
             throw deleteError;
-        }
-
-        // Decrement media count
-        const mediaType = post.media_type || 'video';
-        const { data: userRecord } = await supabase.from('users').select('videos_count, audios_count').eq('id', userId).single();
-
-        const updateCountObj = {};
-        if (mediaType === 'video') {
-            updateCountObj.videos_count = Math.max((userRecord?.videos_count || 0) - 1, 0);
-        } else if (mediaType === 'audio') {
-            updateCountObj.audios_count = Math.max((userRecord?.audios_count || 0) - 1, 0);
-        }
-
-        if (Object.keys(updateCountObj).length > 0) {
-            await supabase.from('users').update(updateCountObj).eq('id', userId);
         }
 
         res.json({ success: true, message: 'Post deleted successfully' });

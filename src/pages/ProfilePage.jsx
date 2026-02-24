@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
 import { useNavigate, useParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MapPin, Video, Mic, Users, Play, Pause, Settings, Plus, X, Trash2, MessageSquare, UploadCloud, Briefcase } from 'lucide-react';
+import { MapPin, Video, Mic, Users, UserPlus, Play, Pause, Settings, Plus, X, Trash2, MessageSquare, UploadCloud, Briefcase, Share2, ArrowRight, Eye } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Button from '../components/Button';
 import MediaRecorderModal from '../components/MediaRecorderModal';
@@ -34,11 +34,83 @@ const ProfilePage = () => {
     const [recordingMode, setRecordingMode] = useState(null); // 'video' or 'audio'
     const [playingMedia, setPlayingMedia] = useState(null);
     const [deleteConfirm, setDeleteConfirm] = useState({ open: false, postId: null });
-    const fileInputRef = React.useRef(null);
+
+
+    // Comments State
+    const [commentInput, setCommentInput] = useState("");
+    const [comments, setComments] = useState([]);
 
     const navigate = useNavigate();
 
+    useEffect(() => {
+        const fetchComments = async () => {
+            if (playingMedia && playingMedia.media_type === 'video') {
+                try {
+                    const commentsData = await api.posts.getComments(playingMedia.id);
+                    setComments(commentsData);
+                } catch (error) {
+                    console.error("Failed to fetch comments", error);
+                }
+            }
+        };
+        fetchComments();
+    }, [playingMedia]);
+
+    const handleSubmitComment = async () => {
+        if (!commentInput.trim() || !user || !playingMedia) return;
+
+        try {
+            await api.posts.addComment(playingMedia.id, user.id, commentInput);
+            const newComment = {
+                id: Date.now(), // Temp ID until refresh
+                text: commentInput,
+                user: user.full_name || user.name || 'You',
+                userObj: user,
+                avatar: user.avatar_url,
+                time: "Just now"
+            };
+            setComments([...comments, newComment]);
+            setCommentInput("");
+        } catch (error) {
+            console.error("Failed to add comment", error);
+            showToast("Failed to post comment", "error");
+        }
+    };
+
     // Location feature removed as per request
+
+    const handleShareProfile = async () => {
+        const targetId = profileData?.id || user?.id;
+        if (!targetId) return;
+
+        const profileLink = `${window.location.origin}/profile/${targetId}`;
+        const profileName = profileData?.full_name || user?.full_name || 'User';
+
+        if (navigator.share) {
+            try {
+                await navigator.share({
+                    title: `${profileName}'s Profile`,
+                    text: `Check out ${profileName}'s profile on Spotlight!`,
+                    url: profileLink,
+                });
+            } catch (error) {
+                if (error.name !== 'AbortError') {
+                    fallbackCopyTextToClipboard(profileLink);
+                }
+            }
+        } else {
+            fallbackCopyTextToClipboard(profileLink);
+        }
+    };
+
+    const fallbackCopyTextToClipboard = (text) => {
+        navigator.clipboard.writeText(text).then(() => {
+            showToast("Profile link copied to clipboard!", "success");
+        }).catch((err) => {
+            console.error('Could not copy text: ', err);
+            showToast("Failed to copy link", "error");
+        });
+    };
 
     const handleOpenRecorder = (mode) => {
         setRecordingMode(mode);
@@ -118,13 +190,6 @@ const ProfilePage = () => {
             const posts = await api.posts.getUserPosts(user.id);
             setUserPosts(posts);
 
-            // Dynamically update UI profile statistics
-            setProfileData(prev => prev ? ({
-                ...prev,
-                videos_count: type === 'video' ? (prev.videos_count || 0) + 1 : (prev.videos_count || 0),
-                audios_count: type === 'audio' ? (prev.audios_count || 0) + 1 : (prev.audios_count || 0)
-            }) : prev);
-
             showToast(`${type === 'video' ? 'Video' : 'Audio'} uploaded and posted successfully!`, "success");
         } catch (error) {
             console.error("Failed to post media", error);
@@ -132,52 +197,6 @@ const ProfilePage = () => {
         }
     };
 
-    const handleFileUpload = (event) => {
-        const file = event.target.files[0];
-        if (!file) return;
-
-        // 1. Size Limit (30MB)
-        const maxSize = 30 * 1024 * 1024; // 30MB
-        if (file.size > maxSize) {
-            showToast("File size exceeds 30MB limit.", "error");
-            event.target.value = null;
-            return;
-        }
-
-        const fileType = file.type.startsWith('video/') ? 'video' : 'audio';
-
-        if (fileType === 'video') {
-            // 2. Duration Limit (90s)
-            const video = document.createElement('video');
-            video.preload = 'metadata';
-            video.onloadedmetadata = function () {
-                window.URL.revokeObjectURL(video.src);
-                if (video.duration > 90) {
-                    showToast("Video duration exceeds 90 seconds limit.", "error");
-                    event.target.value = null;
-                    return;
-                }
-                // Validation passed
-                handleSaveMedia(file, null, { mediaType: fileType, fileSize: file.size });
-                event.target.value = null;
-                setShowFab(false);
-            }
-            video.onerror = function () {
-                showToast("Invalid video file.", "error");
-                event.target.value = null;
-            }
-            video.src = URL.createObjectURL(file);
-        } else {
-            // Audio - Assume valid duration (or just check size)
-            handleSaveMedia(file, null, { mediaType: fileType, fileSize: file.size });
-            event.target.value = null;
-            setShowFab(false);
-        }
-    };
-
-    const triggerFileUpload = () => {
-        fileInputRef.current.click();
-    };
 
     const handleDeletePost = async (postId, e) => {
         if (e) e.stopPropagation();
@@ -191,15 +210,6 @@ const ProfilePage = () => {
             const postToDelete = userPosts.find(p => p.id === postId);
             await api.posts.delete(postId, user.id);
             setUserPosts(prev => prev.filter(p => p.id !== postId));
-
-            // Dynamically decrement UI profile statistics
-            if (postToDelete) {
-                setProfileData(prev => prev ? ({
-                    ...prev,
-                    videos_count: postToDelete.media_type === 'video' ? Math.max((prev.videos_count || 0) - 1, 0) : (prev.videos_count || 0),
-                    audios_count: postToDelete.media_type === 'audio' ? Math.max((prev.audios_count || 0) - 1, 0) : (prev.audios_count || 0)
-                }) : prev);
-            }
 
             setDeleteConfirm({ open: false, postId: null });
             showToast("Post deleted successfully", "success");
@@ -287,6 +297,17 @@ const ProfilePage = () => {
                                     )}
                                 </div>
                             </div>
+
+                            {/* Share Button Under Avatar */}
+                            <Button
+                                variant="outline"
+                                className="!border-gray-200 !text-purple-600 hover:bg-gray-50 px-4 py-2 mt-4 rounded-xl font-bold transition-colors flex items-center justify-center gap-2 w-full"
+                                onClick={handleShareProfile}
+                                title="Share Profile"
+                            >
+                                <Share2 size={18} />
+                                <span>Share</span>
+                            </Button>
                         </div>
                         <div className="flex-grow pt-2 w-full">
                             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-2">
@@ -294,15 +315,17 @@ const ProfilePage = () => {
                                 <div className="flex flex-wrap justify-center lg:justify-end gap-3 w-full lg:w-auto">
                                     {/* {!isOwnProfile && ( */}
                                     <Button
-                                        className={`${isFollowing ? 'bg-gray-100 text-gray-800' : isPending ? 'bg-yellow-50 text-yellow-700 border border-yellow-200' : 'bg-purple-600 text-white'} hover:opacity-90 px-6 py-2 rounded-xl font-bold shadow-md transition-all flex-1 lg:flex-none`}
+                                        className={`${isFollowing ? 'bg-gray-100 text-gray-800' : isPending ? 'bg-yellow-50 text-yellow-700 border border-yellow-200' : 'bg-purple-600 text-white'} hover:opacity-90 px-6 py-2 rounded-xl font-bold shadow-md transition-all flex-[2] lg:flex-none`}
                                         onClick={handleFollowToggle}
                                     >
-                                        {isFollowing ? 'Following' : isPending ? 'Requested' : 'Follow'}
+                                        <span className={isFollowing ? 'text-base' : ''}>
+                                            {isFollowing ? 'Following' : isPending ? 'Requested' : 'Follow'}
+                                        </span>
                                     </Button>
                                     {/* )} */}
                                     <Button
                                         variant="outline"
-                                        className="!border-gray-200 !text-purple-600 hover:bg-gray-50 px-6 py-2 rounded-xl font-bold transition-colors flex-1 lg:flex-none"
+                                        className="!border-gray-200 !text-purple-600 hover:bg-gray-50 px-6 py-2 rounded-xl font-bold transition-colors flex-[2] lg:flex-none"
                                         onClick={() => navigate('/messages')}
                                     >
                                         Message
@@ -326,20 +349,12 @@ const ProfilePage = () => {
 
                             <div className="flex justify-center lg:justify-start gap-8 md:gap-12 mb-8 border-b border-gray-100 pb-8 w-full">
                                 <div className="text-center lg:text-left">
-                                    <div className="font-bold text-xl md:text-2xl text-gray-900">{displayData.videos_count || 0}</div>
-                                    <div className="text-xs text-gray-500 font-bold tracking-wider uppercase mt-1">VIDEOS</div>
-                                </div>
-                                <div className="text-center lg:text-left">
-                                    <div className="font-bold text-xl md:text-2xl text-gray-900">{displayData.audios_count || 0}</div>
-                                    <div className="text-xs text-gray-500 font-bold tracking-wider uppercase mt-1">AUDIOS</div>
-                                </div>
-                                <div className="text-center lg:text-left">
                                     <div className="font-bold text-xl md:text-2xl text-gray-900">{displayData.followers_count || 0}</div>
-                                    <div className="text-xs text-gray-500 font-bold tracking-wider uppercase mt-1">FOLLOWERS</div>
+                                    <div className="text-xs text-gray-500 font-bold tracking-wider mt-1">Followers</div>
                                 </div>
                                 <div className="text-center lg:text-left">
                                     <div className="font-bold text-xl md:text-2xl text-gray-900">{displayData.following_count || 0}</div>
-                                    <div className="text-xs text-gray-500 font-bold tracking-wider uppercase mt-1">FOLLOWING</div>
+                                    <div className="text-xs text-gray-500 font-bold tracking-wider mt-1">Following</div>
                                 </div>
                             </div>
 
@@ -354,9 +369,9 @@ const ProfilePage = () => {
                 <div className="flex justify-center mb-8 md:mb-12 overflow-x-auto no-scrollbar">
                     <div className="bg-white p-1.5 rounded-full shadow-sm border border-gray-100 inline-flex min-w-max">
                         {[
-                            { id: 'videos', label: 'videos', icon: Video },
-                            { id: 'audio', label: 'audios', icon: Mic },
-                            { id: 'experience', label: 'experience', icon: Briefcase },
+                            { id: 'videos', label: 'Videos', icon: Video },
+                            { id: 'audio', label: 'Audios', icon: Mic },
+                            { id: 'experience', label: 'Experience', icon: Briefcase },
                         ].map((tab) => (
                             <button
                                 key={tab.id}
@@ -367,7 +382,7 @@ const ProfilePage = () => {
                                     }`}
                             >
                                 <tab.icon size={18} />
-                                <span className="uppercase">{tab.label}</span>
+                                <span>{tab.label}</span>
                             </button>
                         ))}
                     </div>
@@ -385,8 +400,8 @@ const ProfilePage = () => {
                         {/* VIDEOS TAB */}
                         {activeTab === 'videos' && (
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-                                {userPosts.filter(p => p.description !== 'audio_only').length > 0 ? (
-                                    userPosts.filter(p => p.description !== 'audio_only').map((video) => (
+                                {userPosts.filter(p => p.media_type !== 'audio').length > 0 ? (
+                                    userPosts.filter(p => p.media_type !== 'audio').map((video) => (
                                         <div
                                             key={video.id}
                                             onClick={() => setPlayingMedia(video)}
@@ -424,22 +439,20 @@ const ProfilePage = () => {
                                             </button>
 
                                             <div className="absolute bottom-4 left-4 right-4">
-                                                <div className="bg-purple-600 inline-block px-3 py-1 rounded-full text-[10px] font-bold text-white mb-3 tracking-wider shadow-lg">
-                                                    {video.skill_category}
-                                                </div>
+                                                {video.skill_category && (
+                                                    <div className="bg-purple-600 inline-block px-3 py-1 rounded-full text-[11px] font-bold text-white mb-2 tracking-wider shadow-lg">
+                                                        {video.skill_category}
+                                                    </div>
+                                                )}
 
-                                                <h3 className="text-white font-bold text-sm mb-2 leading-tight">{video.title}</h3>
-
-                                                <div className="flex items-center gap-4 text-white/90 text-xs font-medium">
+                                                <div className="flex items-center gap-4 text-white/90 text-xs font-bold">
                                                     <div className="flex items-center gap-1.5">
                                                         <MessageSquare size={14} className="fill-white/20" />
-                                                        <span>{video.comments_count}</span>
+                                                        <span>{video.comments_count || 0}</span>
                                                     </div>
                                                     <div className="flex items-center gap-1.5">
-                                                        <div className="w-4 h-4 rounded-full border border-white/30 flex items-center justify-center">
-                                                            <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
-                                                        </div>
-                                                        <span>{video.views_count}</span>
+                                                        <Play size={14} className="fill-white/20" />
+                                                        <span>{video.views_count || 0}</span>
                                                     </div>
                                                 </div>
                                             </div>
@@ -457,8 +470,8 @@ const ProfilePage = () => {
                         {/* VOICE TAB */}
                         {activeTab === 'audio' && (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-                                {userPosts.filter(p => p.description === 'audio_only').length > 0 ? (
-                                    userPosts.filter(p => p.description === 'audio_only').map((item) => (
+                                {userPosts.filter(p => p.media_type === 'audio').length > 0 ? (
+                                    userPosts.filter(p => p.media_type === 'audio').map((item) => (
                                         <div
                                             key={item.id}
                                             onClick={() => setPlayingMedia(item)}
@@ -478,7 +491,7 @@ const ProfilePage = () => {
                                                 </div>
                                                 <div>
                                                     <div className="bg-black text-white text-[10px] font-bold px-2 py-0.5 rounded-full inline-block mb-2 tracking-wider">
-                                                        AUDIOS
+                                                        {item.skill_category}
                                                     </div>
                                                     <h3 className="font-bold text-base md:text-lg text-gray-900 leading-tight group-hover:text-purple-600 transition-colors">
                                                         {item.title}
@@ -518,7 +531,7 @@ const ProfilePage = () => {
                                     <div className="flex items-center gap-3 mb-8 justify-between">
                                         <div className="flex items-center gap-3">
                                             <div className="w-8 h-1 bg-purple-600 rounded-full"></div>
-                                            <h3 className="text-lg font-bold tracking-wider uppercase text-gray-900">CAREER SUMMARY</h3>
+                                            <h3 className="text-lg font-bold tracking-wider text-gray-900">Career Summary</h3>
                                         </div>
                                         <Button variant="ghost" className="text-purple-600 text-sm font-bold" onClick={() => navigate('/settings')}>
                                             Edit
@@ -568,7 +581,7 @@ const ProfilePage = () => {
                                     <div className="flex items-center gap-3 mb-8 justify-between">
                                         <div className="flex items-center gap-3">
                                             <div className="w-8 h-1 bg-purple-600 rounded-full"></div>
-                                            <h3 className="text-lg font-bold tracking-wider uppercase text-gray-900">EDUCATION</h3>
+                                            <h3 className="text-lg font-bold tracking-wider text-gray-900">Education</h3>
                                         </div>
                                         <Button variant="ghost" className="text-purple-600 text-sm font-bold" onClick={() => navigate('/settings')}>
                                             Edit
@@ -631,10 +644,7 @@ const ProfilePage = () => {
                                 <Video size={24} className="text-purple-600 group-hover:text-white transition-colors" /> Record Video
                             </Button>
                             <Button variant="secondary" onClick={() => handleOpenRecorder('audio')} className="group shadow-xl flex items-center gap-3 px-6 py-4 rounded-2xl text-lg font-bold hover:bg-purple-600 hover:text-white transition-colors whitespace-nowrap">
-                                <Mic size={24} className="text-purple-600 group-hover:text-white transition-colors" /> Record Voice
-                            </Button>
-                            <Button variant="secondary" onClick={triggerFileUpload} className="group shadow-xl flex items-center gap-3 px-6 py-4 rounded-2xl text-lg font-bold hover:bg-purple-600 hover:text-white transition-colors whitespace-nowrap">
-                                <UploadCloud size={24} className="text-purple-600 group-hover:text-white transition-colors" /> Upload File
+                                <Mic size={24} className="text-purple-600 group-hover:text-white transition-colors" /> Record Audio
                             </Button>
                         </motion.div>
                     )}
@@ -648,14 +658,6 @@ const ProfilePage = () => {
                 </button>
             </div>
 
-            {/* Hidden File Input */}
-            <input
-                type="file"
-                ref={fileInputRef}
-                className="hidden"
-                accept="video/*,audio/*"
-                onChange={handleFileUpload}
-            />
 
             <MediaRecorderModal
                 isOpen={isRecorderOpen}
@@ -667,48 +669,132 @@ const ProfilePage = () => {
             {/* Media Player Overlay */}
             <AnimatePresence>
                 {playingMedia && (
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 backdrop-blur-md p-4"
-                        onClick={() => setPlayingMedia(null)}
-                    >
-                        <div
-                            className="relative w-full max-w-4xl max-h-[90vh] flex flex-col items-center justify-center"
-                            onClick={(e) => e.stopPropagation()}
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-8">
+                        <motion.div
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            onClick={() => setPlayingMedia(null)}
+                            className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+                        />
+                        <motion.div
+                            initial={{ scale: 0.9, opacity: 0, y: 20 }}
+                            animate={{ scale: 1, opacity: 1, y: 0 }}
+                            exit={{ scale: 0.9, opacity: 0, y: 20 }}
+                            className="relative w-full max-w-6xl h-[85vh] bg-white rounded-2xl overflow-hidden shadow-2xl flex flex-col md:flex-row z-[101]"
                         >
+                            {/* Close Button */}
                             <button
                                 onClick={() => setPlayingMedia(null)}
-                                className="absolute -top-12 right-0 text-white hover:text-gray-300 transition-colors"
+                                className="absolute top-4 right-4 z-50 p-2 bg-black/50 text-white rounded-full hover:bg-black/70 transition-colors md:top-4 md:left-4 md:right-auto"
                             >
-                                <X size={32} />
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                             </button>
 
-                            {playingMedia.media_type === 'video' || playingMedia.description !== 'audio_only' ? (
-                                <video
-                                    src={playingMedia.media_url || playingMedia.video_url}
-                                    controls
-                                    autoPlay
-                                    className="w-full h-full max-h-[80vh] rounded-xl shadow-2xl"
-                                />
-                            ) : (
-                                <div className="bg-white p-8 rounded-3xl w-full max-w-md shadow-2xl text-center">
-                                    <div className="w-24 h-24 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-6 text-purple-600 animate-pulse">
-                                        <Mic size={48} />
-                                    </div>
-                                    <h3 className="text-xl font-bold mb-2">{playingMedia.title}</h3>
-                                    <p className="text-gray-500 mb-6 text-sm">{new Date(playingMedia.created_at).toLocaleDateString()}</p>
-                                    <audio
-                                        src={playingMedia.media_url}
+                            {/* Left Side: Video Player */}
+                            <div className={`w-full md:w-[65%] h-full ${playingMedia.color || ''} relative flex items-center justify-center bg-gray-900`}>
+                                {playingMedia.media_type === 'video' || (playingMedia.media_url && !playingMedia.media_url.endsWith('.webm')) ? (
+                                    <video
+                                        src={playingMedia.media_url || playingMedia.video_url}
                                         controls
                                         autoPlay
-                                        className="w-full"
+                                        className="w-full h-full object-contain"
                                     />
+                                ) : (
+                                    /* Audio Placeholder or Audio Player */
+                                    <div className="text-white text-center">
+                                        <div className="w-24 h-24 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center ring-1 ring-white/50 shadow-2xl mx-auto mb-4">
+                                            <Mic size={40} className="text-white" />
+                                        </div>
+                                        <audio src={playingMedia.media_url} controls className="mt-4" />
+                                    </div>
+                                )}
+
+                            </div>
+
+                            {/* Right Side: Details & Comments */}
+                            <div className="w-full md:w-[35%] h-full flex flex-col bg-white">
+                                {/* Header */}
+                                <div className="p-6 border-b border-gray-100">
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center gap-3">
+                                            <div
+                                                className="w-12 h-12 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center font-bold text-lg overflow-hidden border border-purple-200"
+                                            >
+                                                {playingMedia.avatar || playingMedia.user_avatar ? (
+                                                    <img src={playingMedia.avatar || playingMedia.user_avatar} alt="Profile" className="w-full h-full object-cover" />
+                                                ) : (
+                                                    getInitials({ name: playingMedia.user || playingMedia.full_name || 'User' })
+                                                )}
+                                            </div>
+                                            <div>
+                                                <h3
+                                                    className="font-bold text-gray-900"
+                                                >
+                                                    {playingMedia.user || playingMedia.full_name}
+                                                </h3>
+                                                <p className="text-xs text-gray-500">{playingMedia.role}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="flex gap-4 mt-6 text-sm text-gray-600">
+                                        <div className="flex items-center gap-1">
+                                            <Eye size={18} className="text-gray-500" />
+                                            <span className="font-bold text-gray-900">{playingMedia.views_count || playingMedia.views || 0}</span> views
+                                        </div>
+                                    </div>
                                 </div>
-                            )}
-                        </div>
-                    </motion.div>
+
+                                {/* Video Info */}
+                                <div className="p-5 border-b border-gray-100 bg-gray-50/50 shrink-0">
+                                    <h2 className="text-lg font-bold text-gray-900 mb-1.5">{playingMedia.skill_category || playingMedia.skill}</h2>
+                                    <p className="text-gray-600 text-sm leading-relaxed max-h-24 overflow-y-auto custom-scrollbar">{playingMedia.description}</p>
+                                </div>
+
+                                {/* Comments List */}
+                                <div className="flex-grow overflow-y-auto p-6 space-y-6">
+                                    <h4 className="font-bold text-gray-900 mb-4">Comments ({comments.length})</h4>
+                                    {comments.map(comment => (
+                                        <div key={comment.id} className="flex gap-3">
+                                            <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center text-xs font-bold text-gray-500 shrink-0 overflow-hidden">
+                                                {comment.avatar ? <img src={comment.avatar} alt="u" className="w-full h-full object-cover" /> : (comment.userObj ? getInitials(comment.userObj) : getInitials({ name: comment.user }))}
+                                            </div>
+                                            <div>
+                                                <div className="flex items-baseline gap-2">
+                                                    <span className="text-sm font-bold text-gray-900">{comment.user}</span>
+                                                    <span className="text-xs text-gray-400">{comment.time}</span>
+                                                </div>
+                                                <p className="text-sm text-gray-600 mt-0.5 leading-relaxed">{comment.text}</p>
+                                                <div className="flex items-center gap-4 mt-2 text-xs text-gray-400">
+                                                    <button className="hover:text-gray-600">Reply</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                {/* Comment Input */}
+                                <div className="p-4 border-t border-gray-100 bg-gray-50">
+                                    <div className="flex items-center gap-2">
+                                        <input
+                                            type="text"
+                                            value={commentInput}
+                                            onChange={(e) => setCommentInput(e.target.value)}
+                                            placeholder="Add a comment..."
+                                            className="flex-grow px-4 py-2.5 bg-white border border-gray-200 rounded-full focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 text-sm"
+                                        />
+                                        <button
+                                            onClick={handleSubmitComment}
+                                            disabled={!commentInput.trim()}
+                                            className={`p-2 rounded-full transition-colors ${commentInput.trim() ? 'text-purple-600 hover:bg-purple-50' : 'text-gray-400 cursor-not-allowed'}`}
+                                        >
+                                            <ArrowRight size={20} />
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </motion.div>
+                    </div>
                 )}
             </AnimatePresence>
 

@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { X, Video, Mic, Square, Play, Pause, RotateCcw, ArrowRight, Volume2, MapPin, Tag, FileText, Type } from 'lucide-react';
+import { X, Video, Mic, Square, Play, Pause, RotateCcw, ArrowRight, Volume2, MapPin, Tag, FileText, Type, Search, ArrowLeft } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import Button from './Button';
+import { locations } from '../constants/locations';
 
 const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
     const { showToast } = useToast();
@@ -28,6 +29,24 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
     const timerRef = useRef(null);
     const sizeRef = useRef(0);
 
+    const [locationSearch, setLocationSearch] = useState('');
+    const [showLocationDropdown, setShowLocationDropdown] = useState(false);
+    const locationRef = useRef(null);
+
+    const filteredLocations = locations.filter(l =>
+        l.toLowerCase().includes(locationSearch.toLowerCase())
+    );
+
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (locationRef.current && !locationRef.current.contains(e.target)) {
+                setShowLocationDropdown(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
     useEffect(() => {
         if (isOpen && mode) {
             resetAll();
@@ -51,6 +70,7 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
         setTitle('');
         setDescription('');
         setIsPosting(false);
+        setLocationSearch('');
         sizeRef.current = 0;
         chunksRef.current = [];
     };
@@ -120,6 +140,9 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
                 setMediaUrl(URL.createObjectURL(blob));
                 setCurrentSize(blob.size);
                 stopStream();
+
+                // Auto transition to preview/details
+                setStep('details');
             };
 
             // 1000ms timeslice for periodic data + size tracking
@@ -154,17 +177,34 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
         startStream();
     };
 
+    const handleBack = () => {
+        if (step === 'details') {
+            setStep('record');
+            // If they go back from details, they might want to re-record. 
+            // We can clear media or keep it. Let's keep it so they can see preview in record view too, 
+            // actually they want "back arrow where it takes to previous page".
+            // If we keep the media, the record view shows "Retry / Next".
+        } else {
+            onClose();
+        }
+    };
+
     const handleNext = () => {
         setStep('details');
     };
 
     const handlePost = async () => {
         if (!mediaBlob) return;
+        if (!skillTag.trim() || !location.trim() || !title.trim() || !description.trim()) {
+            showToast("Please fill in all required fields (Skill Tag, Location, Title, Description)", "error");
+            return;
+        }
+
         setIsPosting(true);
         try {
             const metadata = {
                 skillTag: skillTag.trim(),
-                title: title.trim() || `My New ${mode === 'video' ? 'Video' : 'Audio'}`,
+                title: title.trim(),
                 description: description.trim(),
                 location: location.trim(),
                 duration: recordingTime,
@@ -201,13 +241,17 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
             <div className="bg-white rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
                 {/* Header */}
                 <div className="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50 flex-shrink-0">
-                    <h3 className="font-bold text-lg flex items-center gap-2">
-                        {mode === 'video' ? <Video size={20} className="text-purple-600" /> : <Mic size={20} className="text-purple-600" />}
-                        {step === 'record'
-                            ? `Record ${mode === 'video' ? 'Video' : 'Audio'}`
-                            : `New ${mode === 'video' ? 'Video' : 'Audio'}`
-                        }
-                    </h3>
+                    <div className="flex items-center gap-3">
+                        <button onClick={handleBack} className="p-2 hover:bg-gray-200 rounded-full transition-colors">
+                            <ArrowLeft size={20} />
+                        </button>
+                        <h3 className="font-bold text-lg flex items-center gap-2">
+                            {step === 'record'
+                                ? `Record ${mode === 'video' ? 'Video' : 'Audio'}`
+                                : `New ${mode === 'video' ? 'Video' : 'Audio'}`
+                            }
+                        </h3>
+                    </div>
                     <button onClick={onClose} className="p-2 hover:bg-gray-200 rounded-full transition-colors">
                         <X size={20} />
                     </button>
@@ -249,14 +293,6 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
                                             )}
                                         </div>
                                     )}
-
-                                    {/* Recording Indicator */}
-                                    {isRecording && (
-                                        <div className="absolute top-4 right-4 bg-red-600 text-white px-3 py-1 rounded-full text-xs font-bold flex items-center gap-2 shadow-lg animate-pulse">
-                                            <div className="w-2 h-2 bg-white rounded-full"></div>
-                                            REC
-                                        </div>
-                                    )}
                                 </>
                             ) : (
                                 /* Recorded Preview */
@@ -275,13 +311,14 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
                             )}
                         </div>
 
-                        {/* Timer & Size Bar */}
+                        {/* Timer & Size Bar / Controls merged */}
                         <div className="w-full flex items-center justify-between px-2 mb-4">
                             <div className="flex items-center gap-3">
-                                <div className="flex items-center gap-1.5">
+                                <div className="flex items-center gap-2">
                                     <Volume2 size={16} className="text-gray-400" />
+                                    <input type="range" className="w-16 accent-purple-600 h-1" title="Microphone Volume" />
                                     {/* Waveform mini bar */}
-                                    <div className="flex gap-0.5 items-center h-4">
+                                    <div className="flex gap-0.5 items-center h-4 ml-2">
                                         {[...Array(16)].map((_, i) => (
                                             <div
                                                 key={i}
@@ -293,14 +330,6 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
                                         ))}
                                     </div>
                                 </div>
-                                {isRecording && (
-                                    <button
-                                        onClick={stopRecording}
-                                        className="w-10 h-10 rounded-full bg-red-600 border-3 border-red-200 flex items-center justify-center text-white hover:bg-red-700 transition-colors shadow-lg"
-                                    >
-                                        <Square size={16} fill="white" />
-                                    </button>
-                                )}
                             </div>
                             <div className="flex items-center gap-3 text-sm">
                                 <span className={`font-mono font-bold ${isRecording ? 'text-red-500' : 'text-gray-600'}`}>
@@ -318,20 +347,20 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
                         <div className="flex gap-4 items-center justify-center w-full">
                             {!mediaUrl ? (
                                 !isRecording ? (
-                                    /* Start recording button */
+                                    /* Start recording button - smaller solid red button */
                                     <button
                                         onClick={startRecording}
-                                        className="w-16 h-16 rounded-full bg-red-600 border-4 border-red-200 flex items-center justify-center text-white hover:scale-110 transition-transform shadow-lg hover:shadow-red-200"
+                                        className="w-14 h-14 rounded-full bg-red-600 border-4 border-red-200 flex items-center justify-center text-white hover:scale-110 transition-transform shadow-lg hover:shadow-red-200"
                                     >
-                                        <div className="w-6 h-6 bg-white rounded-full"></div>
+                                        <div className="w-5 h-5 bg-white rounded-full"></div>
                                     </button>
                                 ) : (
-                                    /* Stop recording button (visible when no bar stop button) */
+                                    /* Stop recording button - smaller solid red button with square */
                                     <button
                                         onClick={stopRecording}
-                                        className="w-16 h-16 rounded-full bg-white border-4 border-red-600 flex items-center justify-center text-red-600 hover:bg-red-50 transition-colors shadow-lg"
+                                        className="w-14 h-14 rounded-full bg-red-600 border-4 border-red-200 flex items-center justify-center text-white hover:scale-110 transition-transform shadow-lg hover:shadow-red-200"
                                     >
-                                        <Square size={28} fill="currentColor" />
+                                        <Square size={20} fill="currentColor" />
                                     </button>
                                 )
                             ) : (
@@ -348,7 +377,7 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
                                         onClick={handleNext}
                                         className="bg-purple-600 text-white flex items-center gap-2 shadow-lg shadow-purple-200 px-6 py-3 rounded-full font-bold"
                                     >
-                                        Next <ArrowRight size={18} />
+                                        Preview / Edit Details <ArrowRight size={18} />
                                     </Button>
                                 </div>
                             )}
@@ -360,13 +389,13 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
                 {step === 'details' && (
                     <div className="p-6 flex flex-col gap-5 overflow-y-auto">
                         {/* Preview */}
-                        <div className="w-full rounded-2xl overflow-hidden border border-gray-200 bg-black">
+                        <div className="w-full rounded-2xl overflow-hidden border border-gray-200 bg-black shrink-0">
                             {mode === 'video' ? (
                                 <video
                                     ref={previewVideoRef}
                                     src={mediaUrl}
                                     controls
-                                    className="w-full aspect-video object-contain"
+                                    className="w-full aspect-video object-contain bg-black"
                                 />
                             ) : (
                                 <div className="p-6 flex flex-col items-center gap-3">
@@ -398,64 +427,89 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
                         {/* Skill Tag Input */}
                         <div>
                             <label className="text-sm font-bold text-gray-700 mb-1.5 flex items-center gap-1.5">
-                                <Tag size={14} className="text-purple-500" /> Skill Tag
+                                <Tag size={14} className="text-purple-500" /> Skill Tag <span className="text-red-500">*</span>
                             </label>
                             <input
                                 type="text"
                                 value={skillTag}
                                 onChange={(e) => setSkillTag(e.target.value)}
                                 placeholder="Enter your skill, eg: Python / App Design"
-                                className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 text-sm bg-gray-50"
+                                className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 text-sm bg-gray-50 mb-3"
                             />
                         </div>
 
-                        {/* Video-only fields */}
-                        {mode === 'video' && (
-                            <>
-                                <div className="grid grid-cols-2 gap-3">
-                                    {/* Location */}
-                                    <div>
-                                        <label className="text-sm font-bold text-gray-700 mb-1.5 flex items-center gap-1.5">
-                                            <MapPin size={14} className="text-pink-500" /> Location
-                                        </label>
-                                        <input
-                                            type="text"
-                                            value={location}
-                                            onChange={(e) => setLocation(e.target.value)}
-                                            placeholder="Enter your location"
-                                            className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 text-sm bg-gray-50"
-                                        />
-                                    </div>
-                                    {/* Title */}
-                                    <div>
-                                        <label className="text-sm font-bold text-gray-700 mb-1.5 flex items-center gap-1.5">
-                                            <Type size={14} className="text-blue-500" /> Title <span className="text-gray-400 font-normal">(Optional)</span>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            value={title}
-                                            onChange={(e) => setTitle(e.target.value)}
-                                            placeholder="Eg. Python Part 1"
-                                            className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 text-sm bg-gray-50"
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* Description */}
-                                <div>
-                                    <label className="text-sm font-bold text-gray-700 mb-1.5 flex items-center gap-1.5">
-                                        <FileText size={14} className="text-green-500" /> Description
-                                    </label>
-                                    <textarea
-                                        value={description}
-                                        onChange={(e) => setDescription(e.target.value)}
-                                        placeholder="Share something..."
-                                        rows={3}
-                                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 text-sm bg-gray-50 resize-none"
+                        {/* Fields for BOTH video and audio */}
+                        <div className="grid grid-cols-2 gap-3 mb-3">
+                            {/* Location */}
+                            <div className="relative z-50">
+                                <label className="text-sm font-bold text-gray-700 mb-1.5 flex items-center gap-1.5">
+                                    <MapPin size={14} className="text-pink-500" /> Location <span className="text-red-500">*</span>
+                                </label>
+                                <div className="relative" ref={locationRef}>
+                                    <input
+                                        type="text"
+                                        value={locationSearch}
+                                        onChange={(e) => {
+                                            setLocationSearch(e.target.value);
+                                            setShowLocationDropdown(true);
+                                            setLocation(e.target.value);
+                                        }}
+                                        onFocus={() => setShowLocationDropdown(true)}
+                                        placeholder="Enter your location"
+                                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 text-sm bg-gray-50"
                                     />
+                                    {showLocationDropdown && locationSearch.length > 0 && (
+                                        <div className="absolute top-full left-0 mt-1 w-full bg-white rounded-xl shadow-xl border border-gray-100 max-h-48 overflow-y-auto">
+                                            {filteredLocations.map((loc, i) => (
+                                                <button
+                                                    key={i}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setLocation(loc);
+                                                        setLocationSearch(loc);
+                                                        setShowLocationDropdown(false);
+                                                    }}
+                                                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-purple-50 transition-colors text-left"
+                                                >
+                                                    <MapPin size={14} className="text-gray-400 shrink-0" />
+                                                    <span>{loc}</span>
+                                                </button>
+                                            ))}
+                                            {filteredLocations.length === 0 && (
+                                                <div className="px-4 py-4 text-center text-sm text-gray-400">No locations found</div>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
-                            </>
-                        )}
+                            </div>
+                            {/* Title (Required now) */}
+                            <div>
+                                <label className="text-sm font-bold text-gray-700 mb-1.5 flex items-center gap-1.5">
+                                    <Type size={14} className="text-blue-500" /> Title <span className="text-red-500">*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    value={title}
+                                    onChange={(e) => setTitle(e.target.value)}
+                                    placeholder="Eg. Python Part 1"
+                                    className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 text-sm bg-gray-50"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Description */}
+                        <div>
+                            <label className="text-sm font-bold text-gray-700 mb-1.5 flex items-center gap-1.5">
+                                <FileText size={14} className="text-green-500" /> Description <span className="text-red-500">*</span>
+                            </label>
+                            <textarea
+                                value={description}
+                                onChange={(e) => setDescription(e.target.value)}
+                                placeholder="Share something..."
+                                rows={3}
+                                className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 text-sm bg-gray-50 resize-none"
+                            />
+                        </div>
 
                         {/* Post Button */}
                         <Button

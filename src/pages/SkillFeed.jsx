@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageCircle, Bookmark, UserPlus, Volume2, VolumeX, Play, MoreHorizontal, ArrowRight, Trash2 } from 'lucide-react';
+import { MessageCircle, Bookmark, UserPlus, Volume2, VolumeX, Play, MoreHorizontal, ArrowRight, Trash2, Eye } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Button from '../components/Button';
 import ConfirmModal from '../components/ConfirmModal';
@@ -14,6 +14,7 @@ const SkillFeed = () => {
     const [muted, setMuted] = useState(true);
     const { showToast } = useToast();
     const [posts, setPosts] = useState([]);
+    const [searchQuery, setSearchQuery] = useState("");
     const [loading, setLoading] = useState(true);
     const [deleteConfirm, setDeleteConfirm] = useState({ open: false, postId: null });
     const navigate = useNavigate();
@@ -27,6 +28,9 @@ const SkillFeed = () => {
                     const validPosts = data.filter(p => {
                         if (!p.user_id) {
                             console.warn("Post missing user_id:", p);
+                            return false;
+                        }
+                        if (p.media_type === 'audio') {
                             return false;
                         }
                         return true;
@@ -177,6 +181,8 @@ const SkillFeed = () => {
                         <input
                             type="text"
                             placeholder="explore people's skill"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
                             className="block w-full pl-10 pr-3 py-4 border border-gray-200 rounded-full leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 sm:text-sm shadow-sm"
                         />
                     </div>
@@ -184,7 +190,11 @@ const SkillFeed = () => {
 
                 {/* Grid Feed */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    {posts.map((post) => (
+                    {posts.filter(post =>
+                        !searchQuery ||
+                        post.skill_category?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                        post.description?.toLowerCase().includes(searchQuery.toLowerCase())
+                    ).map((post) => (
                         <div
                             key={post.id}
                             onClick={() => {
@@ -195,7 +205,7 @@ const SkillFeed = () => {
                             className="relative aspect-[3/4] bg-gray-900 rounded-2xl overflow-hidden shadow-lg group cursor-pointer hover:scale-[1.02] transition-transform duration-200"
                         >
                             {/* Video/Media Background */}
-                            {(post.media_url || post.video_url) && (post.media_type === 'video' || post.description !== 'audio_only') ? (
+                            {(post.media_url || post.video_url) && post.media_type === 'video' ? (
                                 <video
                                     src={post.media_url || post.video_url}
                                     muted
@@ -225,22 +235,20 @@ const SkillFeed = () => {
 
                             {/* Content Overlay */}
                             <div className="absolute inset-0 flex flex-col justify-end p-4">
-                                <h3 className="text-white text-lg font-bold leading-tight mb-2 drop-shadow-md line-clamp-2">
-                                    {post.title || post.skill_category || 'Untitled'}
-                                </h3>
-
                                 {post.skill_category && (
                                     <span className="bg-purple-600 px-3 py-1 rounded-full text-[11px] text-white font-bold mb-2 w-fit shadow-md">
                                         {post.skill_category}
                                     </span>
                                 )}
 
-                                <div className="flex items-center gap-4 text-white/80 text-xs">
-                                    <div className="flex items-center gap-1">
-                                        <Play size={14} /> {post.views_count || post.views || 0}
+                                <div className="flex items-center gap-4 text-white/80 text-xs font-bold">
+                                    <div className="flex items-center gap-1.5">
+                                        <MessageCircle size={14} className="fill-white/20" />
+                                        <span>{post.comments_count || post.comments || 0}</span>
                                     </div>
-                                    <div className="flex items-center gap-1">
-                                        <MessageCircle size={14} /> {post.comments_count || post.comments || 0}
+                                    <div className="flex items-center gap-1.5">
+                                        <Eye size={14} className="fill-white/20" />
+                                        <span>{post.views_count || post.views || 0}</span>
                                     </div>
                                 </div>
                             </div>
@@ -299,12 +307,7 @@ const SkillFeed = () => {
                                         <audio src={selectedPost.media_url} controls className="mt-4" />
                                     </div>
                                 )}
-                                <div className="absolute bottom-8 left-8 right-8">
-                                    <div className="bg-white/10 backdrop-blur-md p-4 rounded-xl border border-white/20">
-                                        <h2 className="text-2xl font-bold text-white mb-2">{selectedPost.skill}</h2>
-                                        <p className="text-gray-200">{selectedPost.description}</p>
-                                    </div>
-                                </div>
+
                             </div>
 
                             {/* Right Side: Details & Comments */}
@@ -347,10 +350,16 @@ const SkillFeed = () => {
                                     </div>
                                     <div className="flex gap-4 mt-6 text-sm text-gray-600">
                                         <div className="flex items-center gap-1">
-                                            <Play size={18} className="text-gray-500" />
+                                            <Eye size={18} className="text-gray-500" />
                                             <span className="font-bold text-gray-900">{selectedPost.views}</span> views
                                         </div>
                                     </div>
+                                </div>
+
+                                {/* Video Info */}
+                                <div className="p-5 border-b border-gray-100 bg-gray-50/50 shrink-0">
+                                    <h2 className="text-lg font-bold text-gray-900 mb-1.5">{selectedPost.skill_category || selectedPost.skill}</h2>
+                                    <p className="text-gray-600 text-sm leading-relaxed max-h-24 overflow-y-auto custom-scrollbar">{selectedPost.description}</p>
                                 </div>
 
                                 {/* Comments List */}

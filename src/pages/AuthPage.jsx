@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -7,9 +7,12 @@ import { api } from '../services/api';
 import Input from '../components/Input';
 import Button from '../components/Button';
 import Navbar from '../components/Navbar';
-import { Mail, ArrowRight, Lock, Key } from 'lucide-react';
+import { Mail, ArrowRight, Lock, Key, Phone, ChevronDown, Search, MapPin } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Check } from 'lucide-react';
+import { countryCodes } from '../constants/countryCodes';
+import { locations } from '../constants/locations';
+
 
 const AuthPage = () => {
     const { login } = useAuth();
@@ -25,14 +28,52 @@ const AuthPage = () => {
         location: '',
         headline: '',
         bio: '',
+        countryCode: '+1',
+        phone: '',
         experience: [] // Array of { role, company, date, desc }
     });
+
+    const [showCountryCodeDropdown, setShowCountryCodeDropdown] = useState(false);
+    const [countryCodeSearch, setCountryCodeSearch] = useState('');
+    const countryCodeRef = useRef(null);
+
+    const [locationSearch, setLocationSearch] = useState('');
+    const [showLocationDropdown, setShowLocationDropdown] = useState(false);
+    const locationRef = useRef(null);
+
+    const filteredCountryCodes = countryCodes.filter(c =>
+        c.name.toLowerCase().includes(countryCodeSearch.toLowerCase()) ||
+        c.code.includes(countryCodeSearch)
+    );
+
+    const filteredLocations = locations.filter(l =>
+        l.toLowerCase().includes(locationSearch.toLowerCase())
+    );
+
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (countryCodeRef.current && !countryCodeRef.current.contains(e.target)) {
+                setShowCountryCodeDropdown(false);
+            }
+            if (locationRef.current && !locationRef.current.contains(e.target)) {
+                setShowLocationDropdown(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
 
     const [isSending, setIsSending] = useState(false);
     const [otp, setOtp] = useState('');
 
     const handleChange = (e) => {
-        setFormData({ ...formData, [e.target.name]: e.target.value });
+        if (e.target.name === 'phone') {
+            let onlyNums = e.target.value.replace(/[^0-9]/g, '');
+            if (onlyNums.length > 10) onlyNums = onlyNums.slice(0, 10);
+            setFormData({ ...formData, phone: onlyNums });
+        } else {
+            setFormData({ ...formData, [e.target.name]: e.target.value });
+        }
     };
 
     // Password validation state
@@ -279,16 +320,116 @@ const AuthPage = () => {
                                     />
                                     <div className="flex gap-4">
                                         <div className="flex-grow w-full">
-                                            <Input
-                                                label="Location"
-                                                name="location"
-                                                placeholder="City, Country"
-                                                value={formData.location}
-                                                onChange={handleChange}
-                                                required
-                                            />
+                                            <label className="text-sm font-bold text-gray-700 mb-2 block">Location</label>
+                                            <div className="relative" ref={locationRef}>
+                                                <MapPin size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 z-10" />
+                                                <input
+                                                    type="text"
+                                                    value={locationSearch}
+                                                    onChange={(e) => {
+                                                        setLocationSearch(e.target.value);
+                                                        setShowLocationDropdown(true);
+                                                        setFormData({ ...formData, location: e.target.value });
+                                                    }}
+                                                    onFocus={() => setShowLocationDropdown(true)}
+                                                    className="w-full h-[52px] pl-11 pr-4 rounded-xl border border-gray-200 bg-gray-50/50 focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent transition-all"
+                                                    placeholder="Search city, country..."
+                                                    required
+                                                />
+                                                {showLocationDropdown && locationSearch.length > 0 && (
+                                                    <div className="absolute top-full left-0 mt-1 w-full bg-white rounded-xl shadow-xl border border-gray-100 z-50 overflow-hidden">
+                                                        <div className="max-h-48 overflow-y-auto">
+                                                            {filteredLocations.map((loc, i) => (
+                                                                <button
+                                                                    key={i}
+                                                                    type="button"
+                                                                    onClick={() => {
+                                                                        setFormData({ ...formData, location: loc });
+                                                                        setLocationSearch(loc);
+                                                                        setShowLocationDropdown(false);
+                                                                    }}
+                                                                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-purple-50 transition-colors text-left"
+                                                                >
+                                                                    <MapPin size={14} className="text-gray-400 shrink-0" />
+                                                                    <span>{loc}</span>
+                                                                </button>
+                                                            ))}
+                                                            {filteredLocations.length === 0 && (
+                                                                <div className="px-4 py-4 text-center text-sm text-gray-400">No locations found</div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
+
+                                    <div>
+                                        <label className="text-sm font-bold text-gray-700 mb-2 block">Phone Number</label>
+                                        <div className="flex gap-3">
+                                            {/* Country Code Dropdown */}
+                                            <div className="relative" ref={countryCodeRef} style={{ minWidth: '130px' }}>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => { setShowCountryCodeDropdown(!showCountryCodeDropdown); setCountryCodeSearch(''); }}
+                                                    className="w-full h-[52px] flex items-center justify-between px-3 rounded-xl border border-gray-200 bg-gray-50/50 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent transition-all text-sm"
+                                                >
+                                                    <span className="font-medium text-gray-700">{formData.countryCode}</span>
+                                                    <ChevronDown size={14} className="text-gray-400" />
+                                                </button>
+                                                {showCountryCodeDropdown && (
+                                                    <div className="absolute top-full left-0 mt-1 w-64 bg-white rounded-xl shadow-xl border border-gray-100 z-50 overflow-hidden">
+                                                        <div className="p-2 border-b border-gray-100">
+                                                            <div className="relative">
+                                                                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                                                                <input
+                                                                    type="text"
+                                                                    value={countryCodeSearch}
+                                                                    onChange={(e) => setCountryCodeSearch(e.target.value)}
+                                                                    placeholder="Search country..."
+                                                                    className="w-full pl-8 pr-3 py-2 text-sm rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+                                                                    autoFocus
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                        <div className="max-h-48 overflow-y-auto w-full text-left">
+                                                            {filteredCountryCodes.map((c, i) => (
+                                                                <button
+                                                                    key={`${c.code}-${i}`}
+                                                                    type="button"
+                                                                    onClick={() => {
+                                                                        setFormData({ ...formData, countryCode: c.code });
+                                                                        setShowCountryCodeDropdown(false);
+                                                                    }}
+                                                                    className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-purple-50 transition-colors ${formData.countryCode === c.code ? 'bg-purple-50 text-[var(--primary)]' : 'text-gray-700'}`}
+                                                                >
+                                                                    <span className="flex-grow text-left">{c.name}</span>
+                                                                    <span className="text-gray-400 font-mono text-xs">{c.code}</span>
+                                                                </button>
+                                                            ))}
+                                                            {filteredCountryCodes.length === 0 && (
+                                                                <div className="px-3 py-4 text-center text-sm text-gray-400">No results found</div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                            {/* Phone Number Input */}
+                                            <div className="relative flex-grow">
+                                                <Phone size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                                                <input
+                                                    type="tel"
+                                                    name="phone"
+                                                    maxLength="10"
+                                                    className="w-full h-[52px] pl-11 pr-4 rounded-xl border border-gray-200 bg-gray-50/50 focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent transition-all"
+                                                    placeholder="Enter phone number"
+                                                    value={formData.phone}
+                                                    onChange={handleChange}
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+
                                     <div>
                                         <label className="block text-sm font-bold text-gray-700 mb-1">Bio</label>
                                         <textarea
