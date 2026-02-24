@@ -93,7 +93,6 @@ app.set('io', io);
 
 // Debug Middleware
 const fs = require('fs');
-const path = require('path');
 const debugLog = path.join(__dirname, 'debug.log');
 console.log('Log file path:', debugLog);
 console.log('Current directory:', process.cwd());
