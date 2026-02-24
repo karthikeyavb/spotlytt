@@ -140,18 +140,22 @@ app.use((err, req, res, next) => {
     res.status(500).json({ error: 'Server Error', message: err.message });
 });
 
-server.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
+if (require.main === module) {
+    server.listen(PORT, () => {
+        console.log(`Server running on port ${PORT}`);
 
-    // Log registered routes for debugging
-    console.log("Registered Routes:");
-    app._router.stack.forEach(r => {
-        if (r.route && r.route.path) {
-            console.log(r.route.path);
-        } else if (r.name === 'router') {
-            // Middleware routers
-            const regexp = r.regexp.toString();
-            console.log(`Router: ${regexp}`);
-        }
+        // Log registered routes for debugging
+        console.log("Registered Routes:");
+        app._router.stack.forEach(r => {
+            if (r.route && r.route.path) {
+                console.log(r.route.path);
+            } else if (r.name === 'router') {
+                // Middleware routers
+                const regexp = r.regexp.toString();
+                console.log(`Router: ${regexp}`);
+            }
+        });
     });
-});
+}
+
+module.exports = app;
