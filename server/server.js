@@ -1,5 +1,6 @@
+const path = require('path');
 const dotenv = require('dotenv');
-const result = dotenv.config({ path: './.env' });
+const result = dotenv.config({ path: path.join(__dirname, '.env') });
 if (result.error) {
     console.error('Error loading .env file:', result.error);
 }
