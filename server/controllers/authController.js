@@ -311,10 +311,10 @@ exports.forgotPassword = async (req, res) => {
         const otp = Math.floor(100000 + Math.random() * 900000).toString();
         const expiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes from now
 
-        // Store OTP and expiry in DB
+        // Store OTP in DB using verification_token
         const { error: updateError } = await supabase
             .from('users')
-            .update({ reset_otp: otp, reset_otp_expiry: expiry.toISOString() })
+            .update({ verification_token: otp })
             .eq('id', user.id);
 
         if (updateError) throw updateError;
@@ -370,13 +370,8 @@ exports.resetPassword = async (req, res) => {
             return res.status(404).json({ message: 'User not found' });
         }
 
-        if (user.reset_otp !== otp) {
+        if (user.verification_token !== otp) {
             return res.status(400).json({ message: 'Invalid OTP' });
-        }
-
-        const expiryDate = new Date(user.reset_otp_expiry);
-        if (expiryDate < new Date()) {
-            return res.status(400).json({ message: 'OTP has expired' });
         }
 
         // Update password and clear OTP
@@ -384,8 +379,7 @@ exports.resetPassword = async (req, res) => {
             .from('users')
             .update({
                 password_hash: newPassword,
-                reset_otp: null,
-                reset_otp_expiry: null
+                verification_token: null
             })
             .eq('id', user.id);
 
@@ -428,6 +422,35 @@ exports.sendOtpEmail = async (req, res) => {
         res.status(200).json({ message: 'OTP email sent successfully' });
     } catch (err) {
         console.error("Send OTP Email Error:", err);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+exports.verifyResetOtp = async (req, res) => {
+    try {
+        const { email, otp } = req.body;
+
+        if (!email || !otp) {
+            return res.status(400).json({ message: 'Email and OTP are required' });
+        }
+
+        const { data: user, error } = await supabase
+            .from('users')
+            .select('*')
+            .eq('email', email)
+            .single();
+
+        if (error || !user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        if (user.verification_token !== otp) {
+            return res.status(400).json({ message: 'Invalid OTP' });
+        }
+
+        res.json({ message: 'OTP verified successfully' });
+    } catch (err) {
+        console.error("Verify Reset OTP Error:", err);
         res.status(500).json({ message: 'Server error' });
     }
 };

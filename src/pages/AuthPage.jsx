@@ -70,7 +70,7 @@ const AuthPage = () => {
     const [forgotEmail, setForgotEmail] = useState('');
     const [resetOtp, setResetOtp] = useState('');
     const [newPassword, setNewPassword] = useState('');
-    const [resetStep, setResetStep] = useState(1); // 1: Email, 2: OTP & New Password
+    const [resetStep, setResetStep] = useState(1); // 1: Email, 2: OTP, 3: New Password
 
     const handleForgotPassword = async (e) => {
         e.preventDefault();
@@ -85,6 +85,24 @@ const AuthPage = () => {
             }
         } catch (error) {
             showToast("Error requesting password reset", "error");
+        } finally {
+            setIsSending(false);
+        }
+    };
+
+    const handleVerifyResetOtp = async (e) => {
+        e.preventDefault();
+        setIsSending(true);
+        try {
+            const result = await api.auth.verifyResetOtp(forgotEmail, resetOtp);
+            if (result.message && !result.error) {
+                showToast(result.message, "success");
+                setResetStep(3);
+            } else {
+                showToast(result.message || result.error || "Invalid OTP", "error");
+            }
+        } catch (error) {
+            showToast("Error verifying OTP", "error");
         } finally {
             setIsSending(false);
         }
@@ -246,27 +264,28 @@ const AuthPage = () => {
                         </h2>
                         {/* <p className="text-gray-500 mt-2 text-sm font-medium">Join the community of real skills</p> */}
                     </div>
-                    <AnimatePresence mode="wait">
-                        {/* TABS */}
-                        {step <= 3 && (
-                            <div className="flex mb-6 md:mb-8 bg-gray-100 p-1 rounded-xl">
-                                <button
-                                    className={`flex-1 py-2 md:py-3 font-bold text-center rounded-lg transition-all duration-300 text-sm md:text-base ${isLogin ? 'bg-white text-[var(--primary)] shadow-md' : 'text-gray-500 hover:text-gray-700'}`}
-                                    onClick={() => { setIsLogin(true); setStep(1); }}
-                                >
-                                    Login
-                                </button>
-                                <button
-                                    className={`flex-1 py-2 md:py-3 font-bold text-center rounded-lg transition-all duration-300 text-sm md:text-base ${!isLogin ? 'bg-white text-[var(--primary)] shadow-md' : 'text-gray-500 hover:text-gray-700'}`}
-                                    onClick={() => { setIsLogin(false); setStep(1); }}
-                                >
-                                    Sign Up
-                                </button>
-                            </div>
-                        )}
 
+                    {/* TABS (Outside AnimatePresence to avoid warnings, hidden when not relevant) */}
+                    {!isForgotPassword && step <= 3 && (
+                        <div className="flex mb-6 md:mb-8 bg-gray-100 p-1 rounded-xl">
+                            <button
+                                className={`flex-1 py-2 md:py-3 font-bold text-center rounded-lg transition-all duration-300 text-sm md:text-base ${isLogin ? 'bg-white text-[var(--primary)] shadow-md' : 'text-gray-500 hover:text-gray-700'}`}
+                                onClick={() => { setIsLogin(true); setStep(1); }}
+                            >
+                                Login
+                            </button>
+                            <button
+                                className={`flex-1 py-2 md:py-3 font-bold text-center rounded-lg transition-all duration-300 text-sm md:text-base ${!isLogin ? 'bg-white text-[var(--primary)] shadow-md' : 'text-gray-500 hover:text-gray-700'}`}
+                                onClick={() => { setIsLogin(false); setStep(1); }}
+                            >
+                                Sign Up
+                            </button>
+                        </div>
+                    )}
+
+                    <AnimatePresence mode="wait">
                         {/* FORGOT PASSWORD FLOW */}
-                        {isForgotPassword && (
+                        {isForgotPassword ? (
                             <motion.div key="forgot" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
                                 <div className="text-center mb-6">
                                     <h3 className="text-2xl font-bold text-gray-900">
@@ -301,8 +320,8 @@ const AuthPage = () => {
                                             Back to Login
                                         </button>
                                     </form>
-                                ) : (
-                                    <form onSubmit={handleResetPassword} className="space-y-4">
+                                ) : resetStep === 2 ? (
+                                    <form onSubmit={handleVerifyResetOtp} className="space-y-4">
                                         <Input
                                             label="Verification Code"
                                             placeholder="123456"
@@ -311,6 +330,19 @@ const AuthPage = () => {
                                             required
                                             className="text-center tracking-widest text-2xl font-mono"
                                         />
+                                        <Button variant="primary" type="submit" className="w-full py-3 font-bold" disabled={isSending}>
+                                            {isSending ? 'Verifying...' : 'Verify Code'}
+                                        </Button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setResetStep(1)}
+                                            className="w-full text-sm text-gray-500 hover:text-gray-700 font-medium py-2"
+                                        >
+                                            Use different email
+                                        </button>
+                                    </form>
+                                ) : (
+                                    <form onSubmit={handleResetPassword} className="space-y-4">
                                         <Input
                                             label="New Password"
                                             type="password"
@@ -333,10 +365,7 @@ const AuthPage = () => {
                                     </form>
                                 )}
                             </motion.div>
-                        )}
-
-                        {/* STEP 1: LOGIN or SIGNUP BASIC */}
-                        {step === 1 && !isForgotPassword && (
+                        ) : step === 1 ? (
                             <motion.div key="step1" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }}>
                                 <form onSubmit={isLogin ? handleAuthSubmit : handleNext} className="space-y-4">
                                     {!isLogin && (
@@ -414,10 +443,7 @@ const AuthPage = () => {
                                     )}
                                 </form>
                             </motion.div>
-                        )}
-
-                        {/* STEP 2: PROFILE DETAILS (Sign Up Only) */}
-                        {step === 2 && !isLogin && (
+                        ) : step === 2 && !isLogin ? (
                             <motion.div key="step2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
                                 <h3 className="text-xl font-bold mb-4">About You</h3>
                                 <form onSubmit={handleNext} className="space-y-4">
@@ -558,10 +584,7 @@ const AuthPage = () => {
                                     </div>
                                 </form>
                             </motion.div>
-                        )}
-
-                        {/* STEP 3: PROFESSIONAL INFO (Sign Up Only) */}
-                        {step === 3 && !isLogin && (
+                        ) : step === 3 && !isLogin ? (
                             <motion.div key="step3" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
                                 <h3 className="text-xl font-bold mb-4">Almost Done!</h3>
                                 <form onSubmit={handleAuthSubmit} className="space-y-4">
@@ -579,10 +602,7 @@ const AuthPage = () => {
                                     </div>
                                 </form>
                             </motion.div>
-                        )}
-
-                        {/* STEP 4: OTP */}
-                        {step === 4 && (
+                        ) : step === 4 ? (
                             <motion.div key="step4" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="text-center">
                                 <div className="w-16 h-16 bg-blue-100 text-blue-500 rounded-full flex items-center justify-center mx-auto mb-6">
                                     <Key size={32} />
@@ -608,7 +628,7 @@ const AuthPage = () => {
                                     </Button>
                                 </form>
                             </motion.div>
-                        )}
+                        ) : null}
 
                     </AnimatePresence>
                 </motion.div>

@@ -51,6 +51,14 @@ export const api = {
             });
             return res.json();
         },
+        verifyResetOtp: async (email, otp) => {
+            const res = await fetch(`${API_URL}/auth/verify-reset-otp`, {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify({ email, otp })
+            });
+            return res.json();
+        },
         resetPassword: async (email, otp, newPassword) => {
             const res = await fetch(`${API_URL}/auth/reset-password`, {
                 method: 'POST',
