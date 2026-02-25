@@ -42,6 +42,30 @@ export const api = {
                 body: JSON.stringify({ userId, currentPassword, newPassword })
             });
             return res.json();
+        },
+        forgotPassword: async (email) => {
+            const res = await fetch(`${API_URL}/auth/forgot-password`, {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify({ email })
+            });
+            return res.json();
+        },
+        resetPassword: async (email, otp, newPassword) => {
+            const res = await fetch(`${API_URL}/auth/reset-password`, {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify({ email, otp, newPassword })
+            });
+            return res.json();
+        },
+        sendOtp: async (payload) => {
+            const res = await fetch(`${API_URL}/auth/send-otp`, {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify(payload)
+            });
+            return res.json();
         }
     },
     posts: {

@@ -1,4 +1,5 @@
 const supabase = require('../config/supabase');
+const nodemailer = require('nodemailer');
 // const bcrypt = require('bcrypt'); // If we handle password hashing manually
 // const jwt = require('jsonwebtoken'); // If we handle JWT manually
 
@@ -9,7 +10,7 @@ const supabase = require('../config/supabase');
 
 exports.register = async (req, res) => {
     try {
-        const { email, password, name, role, verification_token, countryCode, phone, location, headline, bio, experience } = req.body;
+        const { email, password, name, role, countryCode, phone, location, headline, bio, experience } = req.body;
 
         // Parse name
         let first_name = null;
@@ -43,6 +44,9 @@ exports.register = async (req, res) => {
         if (existingUser) {
             // If user exists but is NOT verified, we can allow re-registration (update token)
             if (!existingUser.is_verified) {
+                // Generate a 6-digit OTP
+                const otp = Math.floor(100000 + Math.random() * 900000).toString();
+
                 const { data: updatedUser, error: updateError } = await supabase
                     .from('users')
                     .update({
@@ -55,7 +59,7 @@ exports.register = async (req, res) => {
                         phone_number: phone,
                         city: city,
                         country: country,
-                        verification_token: verification_token,
+                        verification_token: otp,
                         headline: headline,
                         bio: bio,
                         location: location,
@@ -66,6 +70,27 @@ exports.register = async (req, res) => {
                     .single();
 
                 if (updateError) throw updateError;
+
+                // Send Email with OTP
+                const transporter = nodemailer.createTransport({
+                    host: 'smtp.gmail.com',
+                    port: 587,
+                    secure: false,
+                    auth: {
+                        user: process.env.GMAIL_USER || 'contactspotlytt@gmail.com',
+                        pass: process.env.GMAIL_APP_PASSWORD
+                    }
+                });
+
+                const mailOptions = {
+                    from: process.env.GMAIL_USER || 'contactspotlytt@gmail.com',
+                    to: email,
+                    subject: 'Spotlytt - Email Verification OTP',
+                    text: `Your email verification code is: ${otp}.`
+                };
+
+                await transporter.sendMail(mailOptions);
+
                 return res.status(200).json({ message: 'User updated, please verify', user: updatedUser });
             }
             return res.status(400).json({ message: 'User already exists' });
@@ -73,6 +98,9 @@ exports.register = async (req, res) => {
 
         // Mock hash for now (Replace with bcrypt in production)
         const hashedPassword = password;
+
+        // Generate a 6-digit OTP
+        const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
         const { data: newUser, error } = await supabase
             .from('users')
@@ -89,7 +117,7 @@ exports.register = async (req, res) => {
                     city: city,
                     country: country,
                     role: role || 'user',
-                    verification_token: verification_token,
+                    verification_token: otp,
                     is_verified: false,
                     // Extended Profile Fields
                     headline: headline,
@@ -102,6 +130,26 @@ exports.register = async (req, res) => {
             .single();
 
         if (error) throw error;
+
+        // Send Email with OTP
+        const transporter = nodemailer.createTransport({
+            host: 'smtp.gmail.com',
+            port: 587,
+            secure: false,
+            auth: {
+                user: process.env.GMAIL_USER || 'contactspotlytt@gmail.com',
+                pass: process.env.GMAIL_APP_PASSWORD
+            }
+        });
+
+        const mailOptions = {
+            from: process.env.GMAIL_USER || 'contactspotlytt@gmail.com',
+            to: email,
+            subject: 'Spotlytt - Email Verification OTP',
+            text: `Your email verification code is: ${otp}.`
+        };
+
+        await transporter.sendMail(mailOptions);
 
         res.status(201).json({ message: 'User registered successfully. Please verify email.', user: newUser });
     } catch (err) {
@@ -233,6 +281,153 @@ exports.changePassword = async (req, res) => {
         res.json({ message: 'Password changed successfully' });
     } catch (err) {
         console.error("Change Password Error:", err);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+exports.forgotPassword = async (req, res) => {
+    try {
+        const { email } = req.body;
+
+        if (!email) {
+            return res.status(400).json({ message: 'Email is required' });
+        }
+
+        // Check if user exists
+        const { data: user, error } = await supabase
+            .from('users')
+            .select('*')
+            .eq('email', email)
+            .single();
+
+        if (error || !user) {
+            // For security, don't reveal that the user doesn't exist?
+            // "If an account exists with that email, we've sent an OTP."
+            // But usually for UX, revealing is better in simple apps.
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        // Generate 6-digit OTP
+        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        const expiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes from now
+
+        // Store OTP and expiry in DB
+        const { error: updateError } = await supabase
+            .from('users')
+            .update({ reset_otp: otp, reset_otp_expiry: expiry.toISOString() })
+            .eq('id', user.id);
+
+        if (updateError) throw updateError;
+
+        // Send Email
+        const transporter = nodemailer.createTransport({
+            host: 'smtp.gmail.com',
+            port: 587,
+            secure: false,
+            auth: {
+                user: process.env.GMAIL_USER || 'contactspotlytt@gmail.com',
+                pass: process.env.GMAIL_APP_PASSWORD
+            }
+        });
+
+        const mailOptions = {
+            from: process.env.GMAIL_USER || 'contactspotlytt@gmail.com',
+            to: email,
+            subject: 'Spotlytt - Password Reset OTP',
+            text: `Your password reset OTP is: ${otp}. It will expire in 10 minutes.`
+        };
+
+        await transporter.sendMail(mailOptions);
+
+        res.json({ message: 'OTP sent to your email' });
+    } catch (err) {
+        console.error("Forgot Password Error:", err);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+exports.resetPassword = async (req, res) => {
+    try {
+        const { email, otp, newPassword } = req.body;
+
+        if (!email || !otp || !newPassword) {
+            return res.status(400).json({ message: 'All fields are required' });
+        }
+
+        // Validate password strength
+        if (newPassword.length < 8) {
+            return res.status(400).json({ message: 'Password must be at least 8 characters' });
+        }
+
+        // Verify OTP and expiry
+        const { data: user, error } = await supabase
+            .from('users')
+            .select('*')
+            .eq('email', email)
+            .single();
+
+        if (error || !user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        if (user.reset_otp !== otp) {
+            return res.status(400).json({ message: 'Invalid OTP' });
+        }
+
+        const expiryDate = new Date(user.reset_otp_expiry);
+        if (expiryDate < new Date()) {
+            return res.status(400).json({ message: 'OTP has expired' });
+        }
+
+        // Update password and clear OTP
+        const { error: updateError } = await supabase
+            .from('users')
+            .update({
+                password_hash: newPassword,
+                reset_otp: null,
+                reset_otp_expiry: null
+            })
+            .eq('id', user.id);
+
+        if (updateError) throw updateError;
+
+        res.json({ message: 'Password reset successfully' });
+    } catch (err) {
+        console.error("Reset Password Error:", err);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+exports.sendOtpEmail = async (req, res) => {
+    try {
+        const { email, link, otp } = req.body;
+
+        if (!email) {
+            return res.status(400).json({ message: 'Email is required' });
+        }
+
+        const transporter = nodemailer.createTransport({
+            host: 'smtp.gmail.com',
+            port: 587,
+            secure: false,
+            auth: {
+                user: process.env.GMAIL_USER || 'contactspotlytt@gmail.com',
+                pass: process.env.GMAIL_APP_PASSWORD
+            }
+        });
+
+        const mailOptions = {
+            from: process.env.GMAIL_USER || 'contactspotlytt@gmail.com',
+            to: email,
+            subject: 'Spotlytt - Verification OTP',
+            text: otp ? `Your verification code is: ${otp}` : `Verify your action using this link: ${link}`
+        };
+
+        await transporter.sendMail(mailOptions);
+
+        res.status(200).json({ message: 'OTP email sent successfully' });
+    } catch (err) {
+        console.error("Send OTP Email Error:", err);
         res.status(500).json({ message: 'Server error' });
     }
 };

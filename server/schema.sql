@@ -21,7 +21,9 @@ CREATE TABLE IF NOT EXISTS users (
     posts_count INTEGER DEFAULT 0,
     
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    reset_otp TEXT,
+    reset_otp_expiry TIMESTAMP WITH TIME ZONE
 );
 
 -- POSTS (Skill Videos)

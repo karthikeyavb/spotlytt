@@ -8,18 +8,20 @@ const PUBLIC_KEY = '-pl_QddVMHXOgybF9';
 
 export const sendLoginLink = async (email, link) => {
     try {
-        const templateParams = {
-            to_email: email,
-            link: link,
-            otp: link.split('otp=')[1] || '', // Extract OTP if present in link or pass separately if needed
-            message: `Your login code is: ${link.split('otp=')[1] || ''}. Click here to login: ${link}`
+        const otp = link.includes('otp=') ? link.split('otp=')[1] : '';
+        const payload = {
+            email,
+            link,
+            otp
         };
-
-        await emailjs.send(SERVICE_ID, TEMPLATE_ID, templateParams, PUBLIC_KEY);
+        const result = await api.auth.sendOtp(payload);
+        if (result.error) {
+            return { success: false, error: result.error };
+        }
         return { success: true };
     } catch (error) {
         console.error('Failed to send login email:', error);
-        return { success: false, error: error.text || JSON.stringify(error) || 'Unknown error' };
+        return { success: false, error: error.message || 'Unknown error' };
     }
 };
 

@@ -2,7 +2,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { sendLoginLink } from '../services/emailService';
 import { api } from '../services/api';
 import Input from '../components/Input';
 import Button from '../components/Button';
@@ -66,6 +65,51 @@ const AuthPage = () => {
     const [isSending, setIsSending] = useState(false);
     const [otp, setOtp] = useState('');
 
+    // Forgot Password Flow
+    const [isForgotPassword, setIsForgotPassword] = useState(false);
+    const [forgotEmail, setForgotEmail] = useState('');
+    const [resetOtp, setResetOtp] = useState('');
+    const [newPassword, setNewPassword] = useState('');
+    const [resetStep, setResetStep] = useState(1); // 1: Email, 2: OTP & New Password
+
+    const handleForgotPassword = async (e) => {
+        e.preventDefault();
+        setIsSending(true);
+        try {
+            const result = await api.auth.forgotPassword(forgotEmail);
+            if (result.message) {
+                showToast(result.message, "success");
+                setResetStep(2);
+            } else {
+                showToast(result.error || "Failed to send OTP", "error");
+            }
+        } catch (error) {
+            showToast("Error requesting password reset", "error");
+        } finally {
+            setIsSending(false);
+        }
+    };
+
+    const handleResetPassword = async (e) => {
+        e.preventDefault();
+        setIsSending(true);
+        try {
+            const result = await api.auth.resetPassword(forgotEmail, resetOtp, newPassword);
+            if (result.message && !result.error) {
+                showToast(result.message, "success");
+                setIsForgotPassword(false);
+                setResetStep(1);
+                setIsLogin(true);
+            } else {
+                showToast(result.message || result.error || "Failed to reset password", "error");
+            }
+        } catch (error) {
+            showToast("Error resetting password", "error");
+        } finally {
+            setIsSending(false);
+        }
+    };
+
     const handleChange = (e) => {
         if (e.target.name === 'phone') {
             let onlyNums = e.target.value.replace(/[^0-9]/g, '');
@@ -110,10 +154,6 @@ const AuthPage = () => {
         e.preventDefault();
         setIsSending(true);
 
-        const generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
-        const token = Math.random().toString(36).substring(2) + Date.now().toString(36);
-        const verificationLink = `${window.location.origin}/verify?token=${token}`;
-
         try {
             if (isLogin) {
                 // LOGIN FLOW
@@ -131,30 +171,19 @@ const AuthPage = () => {
             } else {
                 // SIGN UP FLOW
 
-                // 1. Register User
-                const registerResult = await api.auth.register({
-                    ...formData,
-                    verification_token: token
-                });
+                // 1. Register User (OTP will be sent by backend)
+                const registerResult = await api.auth.register(formData);
 
                 if (registerResult.user) {
                     // 2. Store minimal state for UI (OTP step)
                     const pendingAuthData = {
                         email: formData.email,
-                        otp: generatedOtp,
-                        token: token,
                         isLogin: false,
                         formData: { ...formData } // Store full data for auto-login fallback
                     };
                     localStorage.setItem('pending_auth', JSON.stringify(pendingAuthData));
 
-                    // 3. Send Email
-                    const emailResult = await sendLoginLink(formData.email, `${verificationLink}&otp=${generatedOtp}`);
-                    if (!emailResult.success) {
-                        showToast("Failed to send email: " + emailResult.error, "error");
-                    } else {
-                        showToast("Verification code sent to your email!", "success");
-                    }
+                    showToast("Verification code sent to your email!", "success");
                     setStep(4); // Move to OTP step
                 } else {
                     showToast("Registration failed: " + (registerResult.message || "Unknown error"), "error");
@@ -175,8 +204,9 @@ const AuthPage = () => {
         try {
             const pendingAuth = JSON.parse(localStorage.getItem('pending_auth'));
 
-            if (pendingAuth && pendingAuth.email === formData.email && otp === pendingAuth.otp) {
-                const verifyResult = await api.auth.verify(pendingAuth.token);
+            if (pendingAuth && pendingAuth.email === formData.email) {
+                // Now we just verify the OTP directly with the backend
+                const verifyResult = await api.auth.verify(otp);
 
                 if (verifyResult.user) {
                     showToast("Email verified! Logging in...", "success");
@@ -235,8 +265,78 @@ const AuthPage = () => {
                             </div>
                         )}
 
+                        {/* FORGOT PASSWORD FLOW */}
+                        {isForgotPassword && (
+                            <motion.div key="forgot" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+                                <div className="text-center mb-6">
+                                    <h3 className="text-2xl font-bold text-gray-900">
+                                        {resetStep === 1 ? 'Forgot Password' : 'Reset Password'}
+                                    </h3>
+                                    <p className="text-gray-500 mt-2">
+                                        {resetStep === 1
+                                            ? "Enter your email to receive a reset code"
+                                            : `Enter the code sent to ${forgotEmail}`}
+                                    </p>
+                                </div>
+
+                                {resetStep === 1 ? (
+                                    <form onSubmit={handleForgotPassword} className="space-y-4">
+                                        <Input
+                                            label="Email Address"
+                                            type="email"
+                                            placeholder="name@example.com"
+                                            value={forgotEmail}
+                                            onChange={(e) => setForgotEmail(e.target.value)}
+                                            required
+                                            icon={<Mail size={18} className="text-gray-400" />}
+                                        />
+                                        <Button variant="primary" type="submit" className="w-full py-3 font-bold" disabled={isSending}>
+                                            {isSending ? 'Sending code...' : 'Send Reset Code'} <ArrowRight size={18} />
+                                        </Button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsForgotPassword(false)}
+                                            className="w-full text-sm text-gray-500 hover:text-gray-700 font-medium py-2"
+                                        >
+                                            Back to Login
+                                        </button>
+                                    </form>
+                                ) : (
+                                    <form onSubmit={handleResetPassword} className="space-y-4">
+                                        <Input
+                                            label="Verification Code"
+                                            placeholder="123456"
+                                            value={resetOtp}
+                                            onChange={(e) => setResetOtp(e.target.value)}
+                                            required
+                                            className="text-center tracking-widest text-2xl font-mono"
+                                        />
+                                        <Input
+                                            label="New Password"
+                                            type="password"
+                                            placeholder="••••••••"
+                                            value={newPassword}
+                                            onChange={(e) => setNewPassword(e.target.value)}
+                                            required
+                                            icon={<Lock size={18} className="text-gray-400" />}
+                                        />
+                                        <Button variant="primary" type="submit" className="w-full py-3 font-bold" disabled={isSending}>
+                                            {isSending ? 'Resetting...' : 'Reset Password'}
+                                        </Button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setResetStep(1)}
+                                            className="w-full text-sm text-gray-500 hover:text-gray-700 font-medium py-2"
+                                        >
+                                            Use different email
+                                        </button>
+                                    </form>
+                                )}
+                            </motion.div>
+                        )}
+
                         {/* STEP 1: LOGIN or SIGNUP BASIC */}
-                        {step === 1 && (
+                        {step === 1 && !isForgotPassword && (
                             <motion.div key="step1" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }}>
                                 <form onSubmit={isLogin ? handleAuthSubmit : handleNext} className="space-y-4">
                                     {!isLogin && (
@@ -270,6 +370,17 @@ const AuthPage = () => {
                                         required
                                         icon={<Lock size={18} className="text-gray-400" />}
                                     />
+                                    {isLogin && (
+                                        <div className="flex justify-end mt-[-8px]">
+                                            <button
+                                                type="button"
+                                                onClick={() => { setIsForgotPassword(true); setForgotEmail(formData.email); }}
+                                                className="text-sm font-medium text-[var(--primary)] hover:underline"
+                                            >
+                                                Forgot Password?
+                                            </button>
+                                        </div>
+                                    )}
 
                                     {!isLogin && formData.password && (
                                         <div className="p-4 md:p-5 bg-gray-50 rounded-xl border border-gray-100 text-sm mt-2">
