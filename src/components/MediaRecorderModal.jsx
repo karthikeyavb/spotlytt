@@ -78,7 +78,11 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
     const startStream = async () => {
         try {
             const constraints = {
-                video: mode === 'video',
+                video: mode === 'video' ? {
+                    width: { max: 640 },
+                    height: { max: 480 },
+                    facingMode: "user"
+                } : false,
                 audio: true
             };
             const newStream = await navigator.mediaDevices.getUserMedia(constraints);
@@ -115,6 +119,10 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
             options.mimeType = 'video/webm';
         }
 
+        if (mode === 'video') {
+            options.videoBitsPerSecond = 200000; // 0.2 Mbps to heavily reduce buffering and loading times
+        }
+
         try {
             const recorder = new MediaRecorder(stream, options);
             mediaRecorderRef.current = recorder;
@@ -141,8 +149,7 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
                 setCurrentSize(blob.size);
                 stopStream();
 
-                // Auto transition to preview/details
-                setStep('details');
+                // Do not auto-transition to details step, let user preview in record step
             };
 
             // 1000ms timeslice for periodic data + size tracking
@@ -195,8 +202,8 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
 
     const handlePost = async () => {
         if (!mediaBlob) return;
-        if (!skillTag.trim() || !location.trim() || !title.trim() || !description.trim()) {
-            showToast("Please fill in all required fields (Skill Tag, Location, Title, Description)", "error");
+        if (!skillTag.trim() || !description.trim()) {
+            showToast("Please fill in all required fields (Skill Tag, Description)", "error");
             return;
         }
 
@@ -443,7 +450,7 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
                             {/* Location */}
                             <div className="relative z-50">
                                 <label className="text-sm font-bold text-gray-700 mb-1.5 flex items-center gap-1.5">
-                                    <MapPin size={14} className="text-pink-500" /> Location <span className="text-red-500">*</span>
+                                    <MapPin size={14} className="text-pink-500" /> Location <span className="text-gray-400 font-normal text-xs ml-1">(Optional)</span>
                                 </label>
                                 <div className="relative" ref={locationRef}>
                                     <input
@@ -485,7 +492,7 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
                             {/* Title (Required now) */}
                             <div>
                                 <label className="text-sm font-bold text-gray-700 mb-1.5 flex items-center gap-1.5">
-                                    <Type size={14} className="text-blue-500" /> Title <span className="text-red-500">*</span>
+                                    <Type size={14} className="text-blue-500" /> Title <span className="text-gray-400 font-normal text-xs ml-1">(Optional)</span>
                                 </label>
                                 <input
                                     type="text"

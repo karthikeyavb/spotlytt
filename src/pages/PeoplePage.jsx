@@ -119,32 +119,32 @@ const PeoplePage = () => {
                                             </div>
                                         </Link>
 
-                                        <div className="flex-grow min-w-0">
+                                        <div className="flex-grow min-w-0 py-1">
                                             <Link to={`/profile/${targetUser.id}`}>
-                                                <h3 className="font-bold text-gray-900 truncate text-base md:text-lg">{targetUser.full_name}</h3>
+                                                <h3 className="font-bold text-gray-900 truncate text-[15px] sm:text-lg hover:text-purple-600 transition-colors">{targetUser.full_name}</h3>
                                             </Link>
-                                            <p className="text-sm text-gray-500 truncate">{targetUser.headline || 'Spotlight Member'}</p>
-                                            <p className="text-xs text-gray-400 mt-1 truncate">{targetUser.location || 'No location'}</p>
+                                            <p className="text-xs sm:text-sm text-gray-500 truncate mt-0.5">{targetUser.headline || 'Spotlight Member'}</p>
+                                            <p className="text-[10px] sm:text-xs text-gray-400 mt-1 truncate">{targetUser.location || 'No location'}</p>
                                         </div>
 
                                         {user && user.id !== targetUser.id && (
                                             <Button
                                                 onClick={() => handleFollow(targetUser)}
-                                                className={`shrink-0 px-3 py-2 md:px-4 md:py-2 rounded-xl text-xs md:text-sm font-bold flex items-center gap-2 transition-colors ${isFollowing
+                                                className={`shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all active:scale-95 ${isFollowing
                                                     ? 'bg-gray-100 text-gray-800 hover:bg-red-50 hover:text-red-600'
                                                     : isPending
                                                         ? 'bg-yellow-50 text-yellow-700 border border-yellow-200'
-                                                        : 'bg-purple-600 text-white hover:bg-purple-700'
+                                                        : 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white hover:shadow-lg shadow-purple-200'
                                                     }`}
                                             >
                                                 {isFollowing ? (
-                                                    <UserCheck size={16} />
+                                                    <UserCheck size={16} className="hidden sm:block" />
                                                 ) : isPending ? (
-                                                    <Clock size={16} />
+                                                    <Clock size={16} className="hidden sm:block" />
                                                 ) : (
-                                                    <UserPlus size={16} />
+                                                    <UserPlus size={16} className="hidden sm:block" />
                                                 )}
-                                                <span className="hidden sm:inline">
+                                                <span>
                                                     {isFollowing ? 'Following' : isPending ? 'Requested' : 'Follow'}
                                                 </span>
                                             </Button>

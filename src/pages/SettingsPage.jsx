@@ -1697,38 +1697,59 @@ const SettingsPage = () => {
                     <p className="text-gray-500 mt-2 text-base md:text-lg">Manage your account preferences and profile details.</p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-12 items-start">
+                <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 items-start">
                     {/* Sidebar */}
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:block md:col-span-3 lg:col-span-3 sticky top-32 gap-2 md:gap-0">
-                        <nav className="contents md:block space-y-1">
-                            {sidebarItems.map((item) => {
-                                const Icon = item.icon;
-                                const isActive = activeSection === item.id;
-                                return (
-                                    <button
-                                        key={item.id}
-                                        onClick={() => setActiveSection(item.id)}
-                                        className={`w-full flex items-center justify-center md:justify-between px-4 py-3 rounded-xl transition-all duration-200 group ${isActive
-                                            ? 'bg-white text-purple-600 font-bold shadow-sm ring-1 ring-gray-100'
-                                            : 'text-gray-500 font-medium hover:bg-gray-100/50 hover:text-gray-900'
-                                            }`}
-                                    >
-                                        <div className="flex items-center gap-3">
-                                            <Icon size={18} className={`transition-colors ${isActive ? 'text-purple-600' : 'text-gray-400 group-hover:text-gray-600'}`} />
-                                            <span className="hidden md:inline">{item.id}</span>
-                                            <span className="md:hidden text-xs">{item.id}</span>
-                                        </div>
-                                        {isActive && <ChevronRight size={16} className="text-purple-400 hidden md:block" />}
-                                    </button>
-                                );
-                            })}
-                        </nav>
+                    <div className="w-full lg:w-80 lg:sticky lg:top-32 flex-shrink-0">
+                        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                            <div className="p-4 md:p-6 border-b border-gray-50 flex items-center justify-between lg:block">
+                                <div>
+                                    <h3 className="font-bold text-gray-900 text-lg">Settings</h3>
+                                    <p className="hidden md:block text-xs text-gray-400 mt-1 uppercase tracking-widest font-extrabold">Account Management</p>
+                                </div>
+                                <button
+                                    onClick={logout}
+                                    className="lg:hidden p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                    title="Logout"
+                                >
+                                    <LogOut size={20} />
+                                </button>
+                            </div>
 
+                            <nav className="p-2 grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-col gap-1">
+                                {sidebarItems.map((item) => {
+                                    const Icon = item.icon;
+                                    const isActive = activeSection === item.id;
+                                    return (
+                                        <button
+                                            key={item.id}
+                                            onClick={() => setActiveSection(item.id)}
+                                            className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group ${isActive
+                                                ? 'bg-purple-50 text-purple-600 font-bold shadow-sm'
+                                                : 'text-gray-500 font-medium hover:bg-gray-50 hover:text-gray-900'
+                                                }`}
+                                        >
+                                            <Icon size={18} className={`shrink-0 transition-colors ${isActive ? 'text-purple-600' : 'text-gray-400 group-hover:text-gray-600'}`} />
+                                            <span className="text-sm truncate">{item.id}</span>
+                                        </button>
+                                    );
+                                })}
+                            </nav>
 
+                            {/* Logout Desktop */}
+                            <div className="hidden lg:block p-4 border-t border-gray-50">
+                                <button
+                                    onClick={logout}
+                                    className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-red-500 hover:bg-red-50 transition-colors group"
+                                >
+                                    <LogOut size={18} className="group-hover:translate-x-1 transition-transform" />
+                                    <span className="font-bold text-sm">Log out</span>
+                                </button>
+                            </div>
+                        </div>
                     </div>
 
                     {/* Content */}
-                    <div className="md:col-span-9 lg:col-span-9">
+                    <div className="w-full lg:flex-grow">
                         {renderContent()}
                     </div>
                 </div>

@@ -33,9 +33,9 @@ const LandingPage = () => {
                         transition={{ duration: 0.8, ease: "easeOut" }}
                         className="mb-8"
                     >
-                        <h1 className="font-extrabold tracking-tighter leading-tight md:leading-none mb-6">
-                            <span className="block text-3xl sm:text-4xl md:text-5xl lg:text-6xl text-transparent bg-clip-text bg-gradient-to-r from-[var(--primary)] via-purple-500 to-pink-500 drop-shadow-2xl filter hover:brightness-110 transition-all cursor-default select-none py-2 md:py-4 px-2">
-                                Skill Discovery <br /> Platform for Modern Professionals
+                        <h1 className="font-extrabold tracking-tighter leading-tight mb-6">
+                            <span className="block text-4xl sm:text-5xl md:text-6xl lg:text-7xl text-transparent bg-clip-text bg-gradient-to-r from-[var(--primary)] via-purple-500 to-pink-500 py-2 md:py-4 px-2">
+                                Skill Discovery <br className="hidden sm:block" /> Platform for Modern Professionals
                             </span>
                         </h1>
                         <motion.div
@@ -57,7 +57,7 @@ const LandingPage = () => {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         transition={{ delay: 0.6 }}
-                        className="text-lg md:text-2xl text-black mb-10 md:mb-12 max-w-2xl mx-auto leading-relaxed px-4"
+                        className="text-base sm:text-lg md:text-xl lg:text-2xl text-gray-700 mb-10 md:mb-12 max-w-3xl mx-auto leading-relaxed px-4"
                     >
                         Show how you think, learn and apply your skills through short videos and audios. Build your visibility beyond resumes and job applications
                     </motion.p>
@@ -85,7 +85,7 @@ const LandingPage = () => {
                         <span className="inline-block px-4 py-2 rounded-full bg-purple-100 text-purple-700 font-semibold text-sm mb-6">
                             The Problem
                         </span>
-                        <h2 className="text-3xl md:text-5xl font-bold text-gray-900 tracking-tight">
+                        <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 tracking-tight">
                             The hiring process is broken
                         </h2>
                     </div>
@@ -161,7 +161,7 @@ const LandingPage = () => {
                         <span className="inline-block px-4 py-2 rounded-full bg-purple-100 text-purple-700 font-semibold text-sm mb-6">
                             The Solution
                         </span>
-                        <h2 className="text-4xl md:text-5xl font-bold text-gray-900 tracking-tight mb-4 px-2">
+                        <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 tracking-tight mb-4 px-2">
                             <span className="text-[var(--primary)] block md:inline"> Spotlytt lets your skills speak</span> louder than your resume
                         </h2>
 
@@ -349,8 +349,8 @@ const LandingPage = () => {
                         <span className="inline-block px-4 py-2 rounded-full bg-purple-100 text-purple-700 font-semibold text-sm mb-6">
                             Built For You
                         </span>
-                        <h2 className="text-3xl md:text-5xl font-bold text-gray-900 tracking-tight px-2">
-                            Your skill are your core asset. <span className="text-[var(--primary)] block md:inline">So we made it visual</span>
+                        <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 tracking-tight px-2">
+                            Your skills are your core asset. <span className="text-[var(--primary)] block md:inline">So we made it visual</span>
                         </h2>
                     </div>
 
@@ -441,7 +441,7 @@ const LandingPage = () => {
                         </div>
 
                         <div className="relative z-10 max-w-5xl mx-auto">
-                            <h2 className="text-3xl md:text-6xl font-bold text-white mb-8 md:mb-10 tracking-tight leading-time">
+                            <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-8 md:mb-10 tracking-tight leading-tight">
                                 Join the Future of Skill Discovery
                             </h2>
 

@@ -16,7 +16,6 @@ import RecruiterAccessPage from './pages/RecruiterAccessPage';
 import TermsPage from './pages/TermsPage';
 import PeoplePage from './pages/PeoplePage';
 import FAQPage from './pages/FAQPage';
-
 import ScrollToTop from './components/ScrollToTop';
 import { AdminAuthProvider } from './context/AdminAuthContext';
 import AdminRoute from './components/AdminRoute';

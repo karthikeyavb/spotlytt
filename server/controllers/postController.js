@@ -9,6 +9,7 @@ exports.getAllPosts = async (req, res) => {
                 *,
                 user:users!posts_user_id_fkey(full_name, avatar_url, role)
             `)
+            .neq('media_type', 'audio')
             .order('created_at', { ascending: false });
 
         if (error) throw error;
@@ -74,7 +75,7 @@ exports.createPost = async (req, res) => {
                     media_type: req.body.mediaType || 'video',
                     media_url: req.body.mediaUrl,
                     video_url: req.body.mediaUrl, // Keep for backward compatibility
-                    location: req.body.location,
+                    location: req.body.location || null,
                     duration: req.body.duration || null,
                     file_size: req.body.fileSize || null
                 }
@@ -267,7 +268,7 @@ exports.getComments = async (req, res) => {
         if (error) throw error;
 
         // Format for frontend
-        const formattedComments = data.map(c => ({
+        const formattedComments = (data || []).map(c => ({
             id: c.id,
             text: c.content,
             user: c.user?.full_name || 'Unknown',

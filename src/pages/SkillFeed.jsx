@@ -62,7 +62,12 @@ const SkillFeed = () => {
                 try {
                     // Fetch Comments
                     const commentsData = await api.posts.getComments(selectedPost.id);
-                    setComments(commentsData);
+                    if (Array.isArray(commentsData)) {
+                        setComments(commentsData);
+                    } else {
+                        console.error("Expected array for comments, got:", commentsData);
+                        setComments([]);
+                    }
 
                     // Fetch Follow Status
                     if (user && selectedPost.user_id && user.id !== selectedPost.user_id) {
@@ -189,7 +194,7 @@ const SkillFeed = () => {
                 </div>
 
                 {/* Grid Feed */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
                     {posts.filter(post =>
                         !searchQuery ||
                         post.skill_category?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -207,11 +212,11 @@ const SkillFeed = () => {
                             {/* Video/Media Background */}
                             {(post.media_url || post.video_url) && post.media_type === 'video' ? (
                                 <video
-                                    src={post.media_url || post.video_url}
+                                    src={`${post.media_url || post.video_url}#t=0.001`}
                                     muted
                                     loop
                                     preload="metadata"
-                                    onMouseEnter={e => e.target.play()}
+                                    onMouseEnter={e => { e.target.play(); }}
                                     onMouseLeave={e => { e.target.pause(); e.target.currentTime = 0; }}
                                     className="absolute inset-0 w-full h-full object-cover"
                                 />
@@ -279,7 +284,7 @@ const SkillFeed = () => {
                             initial={{ scale: 0.9, opacity: 0, y: 20 }}
                             animate={{ scale: 1, opacity: 1, y: 0 }}
                             exit={{ scale: 0.9, opacity: 0, y: 20 }}
-                            className="relative w-full max-w-6xl h-[85vh] bg-white rounded-2xl overflow-hidden shadow-2xl flex flex-col md:flex-row z-[101]"
+                            className="relative w-full max-w-6xl h-full md:h-[85vh] bg-white rounded-2xl overflow-hidden shadow-2xl flex flex-col md:flex-row z-[101]"
                         >
                             {/* Close Button */}
                             <button
@@ -289,9 +294,8 @@ const SkillFeed = () => {
                                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                             </button>
 
-                            {/* Left Side: Video Player */}
-                            <div className={`w-full md:w-[65%] h-full ${selectedPost.color} relative flex items-center justify-center bg-gray-900`}>
-                                {selectedPost.media_type === 'video' || (selectedPost.media_url && !selectedPost.media_url.endsWith('.webm')) ? (
+                            <div className={`w-full md:w-[60%] lg:w-[65%] h-64 sm:h-96 md:h-full relative flex items-center justify-center bg-gray-900 shrink-0`}>
+                                {selectedPost.media_type === 'video' ? (
                                     <video
                                         src={selectedPost.media_url || selectedPost.video_url}
                                         controls
@@ -300,18 +304,17 @@ const SkillFeed = () => {
                                     />
                                 ) : (
                                     /* Audio Placeholder or Audio Player */
-                                    <div className="text-white text-center">
-                                        <div className="w-24 h-24 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center ring-1 ring-white/50 shadow-2xl mx-auto mb-4">
+                                    <div className="text-white text-center p-8">
+                                        <div className="w-20 h-20 md:w-24 md:h-24 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center ring-1 ring-white/50 shadow-2xl mx-auto mb-4">
                                             <Volume2 size={40} className="text-white" />
                                         </div>
-                                        <audio src={selectedPost.media_url} controls className="mt-4" />
+                                        <audio src={selectedPost.media_url || selectedPost.video_url} controls className="mt-4 w-full max-w-[200px] md:max-w-none mx-auto" />
                                     </div>
                                 )}
-
                             </div>
 
                             {/* Right Side: Details & Comments */}
-                            <div className="w-full md:w-[35%] h-full flex flex-col bg-white">
+                            <div className="w-full md:w-[40%] lg:w-[35%] flex-1 h-full min-h-0 flex flex-col bg-white overflow-hidden">
                                 {/* Header */}
                                 <div className="p-6 border-b border-gray-100">
                                     <div className="flex items-center justify-between">

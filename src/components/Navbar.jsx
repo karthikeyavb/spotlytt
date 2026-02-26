@@ -35,18 +35,18 @@ const Navbar = ({ className = "" }) => {
         <nav className={`fixed top-0 w-full bg-[var(--bg-white)]/80 backdrop-blur-md z-50 shadow-sm border-b border-gray-100 transition-transform duration-300 ${className}`}>
             <div className="container mx-auto px-4 py-3 md:py-4 flex justify-between items-center relative">
                 {/* Left Side: Logo & Search */}
-                <div className="flex items-center gap-6">
-                    <Link to="/" className="flex items-center gap-2 text-2xl md:text-3xl font-bold font-heading text-[var(--primary)] z-50 relative shrink-0">
+                <div className="flex items-center gap-4 md:gap-6">
+                    <Link to="/" className="flex items-center gap-2 text-xl md:text-3xl font-bold font-heading text-[var(--primary)] z-50 relative shrink-0">
                         Spotlytt
                     </Link>
 
                     {user && (
-                        <div className="hidden md:flex items-center relative">
+                        <div className="hidden lg:flex items-center relative">
                             <Search className="absolute left-3 text-gray-400" size={18} />
                             <input
                                 type="text"
                                 placeholder="Search..."
-                                className="pl-10 pr-4 py-3 bg-white border-2 border-purple-600 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 w-64 transition-all"
+                                className="pl-10 pr-4 py-2.5 bg-white border-2 border-purple-100 rounded-full text-sm focus:outline-none focus:border-purple-500 w-48 xl:w-64 transition-all"
                                 onChange={handleSearch}
                             />
                         </div>
@@ -54,22 +54,22 @@ const Navbar = ({ className = "" }) => {
                 </div>
 
                 {/* Center: Nav Links */}
-                <div className="hidden md:flex items-center gap-8 absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2">
+                <div className="hidden lg:flex items-center gap-4 lg:gap-8 absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2">
                     {user ? (
                         <>
-                            <Link to="/feed" className="text-base md:text-lg font-bold text-[var(--primary)] hover:text-purple-700 transition-colors">
+                            <Link to="/feed" className="text-sm lg:text-base font-bold text-[var(--primary)] hover:text-purple-700 transition-colors whitespace-nowrap">
                                 Explore
                             </Link>
-                            <Link to="/jobs" className="text-base md:text-lg font-bold text-[var(--primary)] hover:text-purple-700 transition-colors">
+                            <Link to="/jobs" className="text-sm lg:text-base font-bold text-[var(--primary)] hover:text-purple-700 transition-colors whitespace-nowrap">
                                 Jobs
                             </Link>
-                            <Link to="/messages" className="text-base md:text-lg font-bold text-[var(--primary)] hover:text-purple-700 transition-colors">
+                            <Link to="/messages" className="text-sm lg:text-base font-bold text-[var(--primary)] hover:text-purple-700 transition-colors whitespace-nowrap">
                                 Messages
                             </Link>
-                            <Link to="/people" className="text-base md:text-lg font-bold text-[var(--primary)] hover:text-purple-700 transition-colors">
+                            <Link to="/people" className="text-sm lg:text-base font-bold text-[var(--primary)] hover:text-purple-700 transition-colors whitespace-nowrap">
                                 People
                             </Link>
-                            <Link to="/profile" className="text-base md:text-lg font-bold text-[var(--primary)] hover:text-purple-700 transition-colors">
+                            <Link to="/profile" className="text-sm lg:text-base font-bold text-[var(--primary)] hover:text-purple-700 transition-colors whitespace-nowrap">
                                 Profile
                             </Link>
                         </>
@@ -78,7 +78,7 @@ const Navbar = ({ className = "" }) => {
                             <Link
                                 key={link.name}
                                 to={link.path}
-                                className="text-base md:text-lg font-bold text-[var(--primary)] hover:text-purple-700 transition-colors"
+                                className="text-sm lg:text-base font-bold text-[var(--primary)] hover:text-purple-700 transition-colors whitespace-nowrap"
                                 onClick={() => {
                                     if (link.path.startsWith('/#')) {
                                         const id = link.path.substring(2);
@@ -94,7 +94,7 @@ const Navbar = ({ className = "" }) => {
                 </div>
 
                 {/* Right Side: Auth/Profile/Notifs */}
-                <div className="hidden md:flex items-center gap-4">
+                <div className="hidden lg:flex items-center gap-4">
                     {user ? (
                         <>
                             {/* Notification Bell */}
@@ -216,7 +216,7 @@ const Navbar = ({ className = "" }) => {
                 </div>
 
                 {/* Mobile Toggle & Icons */}
-                <div className="md:hidden flex items-center gap-4 z-50 relative">
+                <div className="lg:hidden flex items-center gap-4 z-50 relative">
                     {user && (
                         <button
                             onClick={() => { setIsNotifOpen(!isNotifOpen); setIsProfileOpen(false); setIsOpen(false); }}
@@ -240,7 +240,7 @@ const Navbar = ({ className = "" }) => {
 
             {/* Mobile Notifications Panel */}
             {isNotifOpen && user && (
-                <div className="fixed inset-0 bg-white z-40 flex flex-col pt-20 px-4 md:hidden animate-in fade-in slide-in-from-top-4">
+                <div className="absolute top-0 left-0 w-full h-[100dvh] bg-white z-40 flex flex-col pt-20 px-4 lg:hidden animate-in fade-in slide-in-from-top-4">
                     <div className="flex justify-between items-center py-4 border-b border-gray-100">
                         <h2 className="text-2xl font-bold">Notifications</h2>
                         {notifications.length > 0 && (
@@ -281,7 +281,7 @@ const Navbar = ({ className = "" }) => {
             )}
 
             {/* Mobile Menu */}
-            <div className={`fixed inset-0 bg-white z-40 flex flex-col pt-24 px-6 md:hidden transition-all duration-300 transform ${isOpen ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0 pointer-events-none'}`}>
+            <div className={`absolute top-0 left-0 w-full h-[100dvh] bg-white z-40 flex flex-col pt-24 px-6 lg:hidden transition-all duration-300 transform ${isOpen ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0 pointer-events-none'}`}>
                 <div className="flex flex-col gap-6">
                     {user ? (
                         <>
@@ -304,7 +304,7 @@ const Navbar = ({ className = "" }) => {
                                 className="text-2xl font-bold text-[var(--text-main)] hover:text-[var(--primary)] border-b border-gray-100 pb-2"
                                 onClick={() => setIsOpen(false)}
                             >
-                                Chat
+                                Messages
                             </Link>
                             <Link
                                 to="/people"
@@ -312,6 +312,13 @@ const Navbar = ({ className = "" }) => {
                                 onClick={() => setIsOpen(false)}
                             >
                                 People
+                            </Link>
+                            <Link
+                                to="/profile"
+                                className="text-2xl font-bold text-[var(--text-main)] hover:text-[var(--primary)] border-b border-gray-100 pb-2"
+                                onClick={() => setIsOpen(false)}
+                            >
+                                Profile
                             </Link>
                         </>
                     ) : (

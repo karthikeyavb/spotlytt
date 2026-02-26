@@ -103,12 +103,12 @@ const AllUsersPage = () => {
                                     </div>
                                 </Link>
 
-                                <div className="flex-grow min-w-0">
+                                <div className="flex-grow min-w-0 py-1">
                                     <Link to={`/profile/${targetUser.id}`}>
-                                        <h3 className="font-bold text-gray-900 truncate">{targetUser.full_name}</h3>
+                                        <h3 className="font-bold text-[15px] sm:text-base text-gray-900 truncate">{targetUser.full_name}</h3>
                                     </Link>
-                                    <p className="text-sm text-gray-500 truncate">{targetUser.headline || 'Spotlight Member'}</p>
-                                    <p className="text-xs text-gray-400 mt-1">{targetUser.location || 'No location'}</p>
+                                    <p className="text-xs sm:text-sm text-gray-500 truncate">{targetUser.headline || 'Spotlight Member'}</p>
+                                    <p className="text-[10px] sm:text-xs text-gray-400 mt-1">{targetUser.location || 'No location'}</p>
                                 </div>
 
                                 {user && user.id !== targetUser.id && (

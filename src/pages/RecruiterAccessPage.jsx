@@ -89,11 +89,11 @@ const RecruiterAccessPage = () => {
                             transition={{ duration: 0.6 }}
                             className="lg:w-1/2 text-center lg:text-left"
                         >
-                            <h1 className="text-3xl md:text-5xl font-extrabold text-gray-900 leading-tight mb-4 md:mb-6 tracking-tight">
-                                A skill discovery platform where candidates showcase their real abilities through <span className="text-purple-600">short video and audio</span>
+                            <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-gray-900 leading-tight mb-6 tracking-tight">
+                                A skill discovery platform for <span className="text-purple-600">Short Video & Audio</span> applications
                             </h1>
-                            <p className="text-lg md:text-xl text-gray-600 mb-8 leading-relaxed">
-                                Join the future of hiring. See the person behind the resume and make faster, more human-centered decisions.
+                            <p className="text-base sm:text-lg md:text-xl text-gray-600 mb-8 leading-relaxed px-4 lg:px-0">
+                                Join the future of hiring. See the person behind the resume and make faster, more human-centered decisions with real-skill evidence.
                             </p>
                             <div className="block">
                                 <ul className="space-y-3 md:space-y-4 text-base md:text-lg text-gray-700 inline-block text-left">
@@ -115,10 +115,10 @@ const RecruiterAccessPage = () => {
 
                         {/* Right Side: Form */}
                         <motion.div
-                            initial={{ opacity: 0, x: 30 }}
-                            animate={{ opacity: 1, x: 0 }}
+                            initial={{ opacity: 0, y: 30 }}
+                            animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.6, delay: 0.2 }}
-                            className="lg:w-1/2 w-full max-w-md mt-8 lg:mt-0"
+                            className="lg:w-1/2 w-full max-w-lg mt-4 lg:mt-0"
                         >
                             <div className="bg-white p-6 md:p-10 rounded-3xl shadow-xl border border-gray-100">
                                 <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center md:text-left">Request Recruiter access</h2>

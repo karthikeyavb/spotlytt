@@ -259,7 +259,7 @@ const AuthPage = () => {
                     className="bg-white p-6 md:p-8 rounded-2xl shadow-xl w-full max-w-lg"
                 >
                     <div className="text-center mb-8">
-                        <h2 className="text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-[var(--primary)] via-purple-500 to-pink-500 tracking-tight drop-shadow-sm">
+                        <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-[var(--primary)] via-purple-500 to-pink-500 tracking-tight drop-shadow-sm px-2">
                             Welcome to Spotlytt
                         </h2>
                         {/* <p className="text-gray-500 mt-2 text-sm font-medium">Join the community of real skills</p> */}
@@ -412,20 +412,20 @@ const AuthPage = () => {
                                     )}
 
                                     {!isLogin && formData.password && (
-                                        <div className="p-4 md:p-5 bg-gray-50 rounded-xl border border-gray-100 text-sm mt-2">
+                                        <div className="p-4 bg-gray-50 rounded-xl border border-gray-100 text-sm mt-4">
                                             <p className="font-bold text-gray-900 mb-3 text-xs uppercase tracking-wider">Password Strength</p>
-                                            <div className="space-y-2.5">
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-4">
                                                 {[
-                                                    { label: 'At least 8 characters', valid: validation.length },
-                                                    { label: 'At least one uppercase letter (A-Z)', valid: validation.uppercase },
-                                                    { label: 'At least one special character (!@#...)', valid: validation.special },
-                                                    { label: 'At least one number (0-9)', valid: validation.number }
+                                                    { label: '8+ characters', valid: validation.length },
+                                                    { label: 'Uppercase (A-Z)', valid: validation.uppercase },
+                                                    { label: 'Special (!@#...)', valid: validation.special },
+                                                    { label: 'Number (0-9)', valid: validation.number }
                                                 ].map((req, i) => (
-                                                    <div key={i} className={`flex items-center gap-3 ${req.valid ? 'text-green-600' : 'text-gray-400'}`}>
-                                                        <div className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${req.valid ? 'bg-green-100' : 'bg-gray-200'}`}>
-                                                            {req.valid && <Check size={10} strokeWidth={4} />}
+                                                    <div key={i} className={`flex items-center gap-2 ${req.valid ? 'text-green-600' : 'text-gray-400'}`}>
+                                                        <div className={`w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${req.valid ? 'bg-green-100' : 'bg-gray-200'}`}>
+                                                            {req.valid && <Check size={8} strokeWidth={4} />}
                                                         </div>
-                                                        <span className={`transition-colors ${req.valid ? 'font-medium' : ''}`}>{req.label}</span>
+                                                        <span className={`text-[11px] truncate ${req.valid ? 'font-medium' : ''}`}>{req.label}</span>
                                                     </div>
                                                 ))}
                                             </div>

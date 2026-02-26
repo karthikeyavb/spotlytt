@@ -214,6 +214,7 @@ export const api = {
     messages: {
         getConversations: async (userId) => {
             const res = await fetch(`${API_URL}/messages?userId=${userId}`, { headers: getHeaders() });
+            if (!res.ok) throw new Error("Failed to load conversations");
             return res.json();
         },
         getMessages: async (conversationId) => {

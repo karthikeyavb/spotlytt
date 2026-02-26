@@ -280,10 +280,10 @@ const ProfilePage = () => {
 
             <div className="container mx-auto px-4 pt-24 md:pt-32 max-w-6xl">
                 {/* Profile Header */}
-                <div className="bg-white rounded-[2rem] p-6 md:p-10 shadow-sm border border-gray-100 mb-8 md:mb-12 relative overflow-hidden">
-                    <div className="flex flex-col lg:flex-row gap-6 md:gap-10 items-center lg:items-start text-center lg:text-left">
+                <div className="bg-white rounded-[2rem] p-6 md:p-8 lg:p-10 shadow-sm border border-gray-100 mb-8 md:mb-12 relative overflow-hidden">
+                    <div className="flex flex-col md:flex-row gap-6 md:gap-8 lg:gap-10 items-center md:items-start text-center md:text-left">
                         {/* Left Column: Image & Badges */}
-                        <div className="flex flex-col gap-4 md:gap-6 flex-shrink-0 w-full lg:w-auto items-center">
+                        <div className="flex flex-col gap-4 md:gap-6 flex-shrink-0 w-full md:w-auto items-center">
                             <div className="relative">
                                 <div className="w-32 h-32 md:w-40 md:h-40 rounded-3xl overflow-hidden border-4 border-white shadow-lg relative z-10 bg-purple-100 flex items-center justify-center text-4xl md:text-5xl font-bold text-purple-600">
                                     {displayData.avatar_url ? (
@@ -310,29 +310,28 @@ const ProfilePage = () => {
                             </Button>
                         </div>
                         <div className="flex-grow pt-2 w-full">
-                            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-2">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
                                 <h1 className="text-3xl md:text-4xl font-bold text-gray-900 tracking-tight">{displayData.full_name}</h1>
-                                <div className="flex flex-wrap justify-center lg:justify-end gap-3 w-full lg:w-auto">
+                                <div className="flex flex-row flex-wrap justify-center sm:justify-end gap-2 w-full sm:w-auto">
                                     {/* {!isOwnProfile && ( */}
                                     <Button
-                                        className={`${isFollowing ? 'bg-gray-100 text-gray-800' : isPending ? 'bg-yellow-50 text-yellow-700 border border-yellow-200' : 'bg-purple-600 text-white'} hover:opacity-90 px-6 py-2 rounded-xl font-bold shadow-md transition-all flex-[2] lg:flex-none`}
+                                        className={`${isFollowing ? 'bg-gray-100 text-gray-800' : isPending ? 'bg-yellow-50 text-yellow-700 border border-yellow-200' : 'bg-purple-600 text-white'} hover:opacity-90 px-4 sm:px-6 py-2 rounded-xl font-bold shadow-md transition-all flex-1 sm:flex-none text-sm md:text-base`}
                                         onClick={handleFollowToggle}
                                     >
-                                        <span className={isFollowing ? 'text-base' : ''}>
+                                        <span>
                                             {isFollowing ? 'Following' : isPending ? 'Requested' : 'Follow'}
                                         </span>
                                     </Button>
-                                    {/* )} */}
                                     <Button
                                         variant="outline"
-                                        className="!border-gray-200 !text-purple-600 hover:bg-gray-50 px-6 py-2 rounded-xl font-bold transition-colors flex-[2] lg:flex-none"
+                                        className="!border-gray-200 !text-purple-600 hover:bg-gray-50 px-4 sm:px-6 py-2 rounded-xl font-bold transition-colors flex-1 sm:flex-none text-sm md:text-base"
                                         onClick={() => navigate('/messages')}
                                     >
                                         Message
                                     </Button>
                                     <Button
                                         variant="outline"
-                                        className="!border-gray-200 !text-purple-600 hover:bg-gray-50 p-2 rounded-xl transition-colors"
+                                        className="!border-gray-200 !text-purple-600 hover:bg-gray-50 p-2 rounded-xl transition-colors sm:flex-none"
                                         onClick={() => navigate('/settings')}
                                     >
                                         <Settings size={20} />
@@ -342,23 +341,23 @@ const ProfilePage = () => {
 
                             <p className="text-purple-600 font-bold text-lg md:text-xl mb-4">{displayData.headline || 'No Headline'}</p>
 
-                            <div className="flex items-center justify-center lg:justify-start gap-2 text-gray-500 mb-6 md:mb-8">
+                            <div className="flex items-center justify-center md:justify-start gap-2 text-gray-500 mb-6 md:mb-8">
                                 <MapPin size={18} className="text-pink-500" />
                                 <span>{displayData.location || 'Unknown Location'}</span>
                             </div>
 
-                            <div className="flex justify-center lg:justify-start gap-8 md:gap-12 mb-8 border-b border-gray-100 pb-8 w-full">
-                                <div className="text-center lg:text-left">
+                            <div className="flex justify-center md:justify-start gap-8 md:gap-12 mb-8 border-b border-gray-100 pb-8 w-full">
+                                <div className="text-center md:text-left">
                                     <div className="font-bold text-xl md:text-2xl text-gray-900">{displayData.followers_count || 0}</div>
                                     <div className="text-xs text-gray-500 font-bold tracking-wider mt-1">Followers</div>
                                 </div>
-                                <div className="text-center lg:text-left">
+                                <div className="text-center md:text-left">
                                     <div className="font-bold text-xl md:text-2xl text-gray-900">{displayData.following_count || 0}</div>
                                     <div className="text-xs text-gray-500 font-bold tracking-wider mt-1">Following</div>
                                 </div>
                             </div>
 
-                            <p className="text-gray-600 leading-relaxed max-w-2xl text-base md:text-lg mx-auto lg:mx-0">
+                            <p className="text-gray-600 leading-relaxed max-w-2xl text-base md:text-lg mx-auto md:mx-0">
                                 {displayData.bio || "No bio available."}
                             </p>
                         </div>
@@ -399,8 +398,8 @@ const ProfilePage = () => {
                     >
                         {/* VIDEOS TAB */}
                         {activeTab === 'videos' && (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-                                {userPosts.filter(p => p.media_type !== 'audio').length > 0 ? (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
+                                {Array.isArray(userPosts) && userPosts.filter(p => p.media_type !== 'audio').length > 0 ? (
                                     userPosts.filter(p => p.media_type !== 'audio').map((video) => (
                                         <div
                                             key={video.id}
@@ -414,11 +413,11 @@ const ProfilePage = () => {
                                             </div>
                                             {video.media_url || video.video_url ? (
                                                 <video
-                                                    src={video.media_url || video.video_url}
+                                                    src={`${video.media_url || video.video_url}#t=0.001`}
                                                     muted
                                                     loop
                                                     preload="metadata"
-                                                    onMouseEnter={e => e.target.play()}
+                                                    onMouseEnter={e => { e.target.play(); }}
                                                     onMouseLeave={e => { e.target.pause(); e.target.currentTime = 0; }}
                                                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                                                 />
@@ -470,7 +469,7 @@ const ProfilePage = () => {
                         {/* VOICE TAB */}
                         {activeTab === 'audio' && (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-                                {userPosts.filter(p => p.media_type === 'audio').length > 0 ? (
+                                {Array.isArray(userPosts) && userPosts.filter(p => p.media_type === 'audio').length > 0 ? (
                                     userPosts.filter(p => p.media_type === 'audio').map((item) => (
                                         <div
                                             key={item.id}
@@ -681,7 +680,7 @@ const ProfilePage = () => {
                             initial={{ scale: 0.9, opacity: 0, y: 20 }}
                             animate={{ scale: 1, opacity: 1, y: 0 }}
                             exit={{ scale: 0.9, opacity: 0, y: 20 }}
-                            className="relative w-full max-w-6xl h-[85vh] bg-white rounded-2xl overflow-hidden shadow-2xl flex flex-col md:flex-row z-[101]"
+                            className="relative w-full max-w-6xl h-full md:h-[85vh] bg-white rounded-2xl overflow-hidden shadow-2xl flex flex-col md:flex-row z-[101]"
                         >
                             {/* Close Button */}
                             <button
@@ -692,8 +691,8 @@ const ProfilePage = () => {
                             </button>
 
                             {/* Left Side: Video Player */}
-                            <div className={`w-full md:w-[65%] h-full ${playingMedia.color || ''} relative flex items-center justify-center bg-gray-900`}>
-                                {playingMedia.media_type === 'video' || (playingMedia.media_url && !playingMedia.media_url.endsWith('.webm')) ? (
+                            <div className={`w-full md:w-[60%] lg:w-[65%] h-64 sm:h-96 md:h-full relative flex items-center justify-center bg-gray-900 shrink-0`}>
+                                {playingMedia.media_type === 'video' ? (
                                     <video
                                         src={playingMedia.media_url || playingMedia.video_url}
                                         controls
@@ -702,18 +701,17 @@ const ProfilePage = () => {
                                     />
                                 ) : (
                                     /* Audio Placeholder or Audio Player */
-                                    <div className="text-white text-center">
-                                        <div className="w-24 h-24 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center ring-1 ring-white/50 shadow-2xl mx-auto mb-4">
+                                    <div className="text-white text-center p-8">
+                                        <div className="w-20 h-20 md:w-24 md:h-24 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center ring-1 ring-white/50 shadow-2xl mx-auto mb-4">
                                             <Mic size={40} className="text-white" />
                                         </div>
-                                        <audio src={playingMedia.media_url} controls className="mt-4" />
+                                        <audio src={playingMedia.media_url || playingMedia.video_url} controls className="mt-4 w-full max-w-[200px] md:max-w-none mx-auto" />
                                     </div>
                                 )}
-
                             </div>
 
                             {/* Right Side: Details & Comments */}
-                            <div className="w-full md:w-[35%] h-full flex flex-col bg-white">
+                            <div className="w-full md:w-[40%] lg:w-[35%] flex-1 h-full min-h-0 flex flex-col bg-white overflow-hidden">
                                 {/* Header */}
                                 <div className="p-6 border-b border-gray-100">
                                     <div className="flex items-center justify-between">

@@ -102,7 +102,12 @@ const MessagePage = () => {
             const fetchConversations = async () => {
                 try {
                     const data = await api.messages.getConversations(user.id);
-                    setConversations(data);
+                    if (Array.isArray(data)) {
+                        setConversations(data);
+                    } else {
+                        console.error("Expected array for conversations, got:", data);
+                        setConversations([]);
+                    }
                 } catch (error) {
                     console.error("Failed to fetch conversations", error);
                 }
@@ -199,29 +204,26 @@ const MessagePage = () => {
     };
 
     return (
-        <div className="h-screen flex flex-col bg-[var(--bg-gray)] font-sans fixed inset-0">
+        <div className="h-[100dvh] flex flex-col bg-white md:bg-[var(--bg-gray)] font-sans fixed inset-0 overflow-hidden">
             <Navbar />
 
             <div className="flex-grow pt-20 md:pt-24 flex container mx-auto px-0 md:px-4 py-0 md:py-4 gap-4 h-full overflow-hidden">
                 {/* Sidebar (Conversations List) */}
                 <div className={`w-full md:w-1/3 bg-white md:rounded-xl shadow-sm overflow-hidden flex flex-col border-r border-gray-100 md:border-none ${showChatMobile ? 'hidden md:flex' : 'flex'}`}>
                     <div className="p-4 border-b">
-                        <div className="p-4 border-b flex justify-between items-center">
-                            <h2 className="text-xl font-bold">Messages</h2>
-                            <button onClick={() => setShowNewChatModal(true)} className="p-2 bg-purple-100 text-purple-600 rounded-full hover:bg-purple-200 transition-colors">
-                                <Plus size={20} />
-                            </button>
-                        </div>
-                        <div className="relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-                            <input
-                                type="text"
-                                placeholder="Search messages..."
-                                className="w-full pl-9 pr-4 py-2 bg-gray-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-                            />
-                        </div>
+                        <h2 className="text-xl font-extrabold text-gray-900">Messages</h2>
+                        <button onClick={() => setShowNewChatModal(true)} className="p-2.5 bg-purple-600 text-white rounded-xl hover:bg-purple-700 transition-all shadow-md active:scale-95">
+                            <Plus size={20} />
+                        </button>
                     </div>
-
+                    <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+                        <input
+                            type="text"
+                            placeholder="Search messages..."
+                            className="w-full pl-9 pr-4 py-2 bg-gray-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+                        />
+                    </div>
                     <div className="flex-grow overflow-y-auto">
                         {conversations.map((chat) => (
                             <div
@@ -256,7 +258,7 @@ const MessagePage = () => {
                 </div>
 
                 {/* Chat Window */}
-                <div className={`w-full md:w-2/3 bg-white md:rounded-xl shadow-sm overflow-hidden flex-col ${showChatMobile ? 'flex' : 'hidden md:flex'}`}>
+                <div className={`w-full md:w-2/3 bg-white md:rounded-xl shadow-sm overflow-hidden flex flex-col h-full ${showChatMobile ? 'flex' : 'hidden md:flex'}`}>
                     {activeChat ? (
                         <>
                             {/* Header */}
@@ -421,7 +423,6 @@ const MessagePage = () => {
                     </div>
                 </div>
             )}
-
         </div>
     );
 };

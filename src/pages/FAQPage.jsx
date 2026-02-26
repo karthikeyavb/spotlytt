@@ -110,7 +110,7 @@ const FAQPage = () => {
                     </div>
 
                     {/* Plans Section */}
-                    <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-8 md:p-12">
+                    <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 sm:p-8 md:p-12">
                         <h2 className="text-3xl font-bold text-gray-900 mb-8">Plans & Features</h2>
 
                         <div className="grid md:grid-cols-2 gap-12">

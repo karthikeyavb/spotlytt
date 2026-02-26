@@ -140,7 +140,7 @@ const ContactPage = () => {
                 </div>
 
                 <div className="grid md:grid-cols-2 gap-8 md:gap-12 bg-white rounded-2xl shadow-lg overflow-hidden">
-                    <div className="p-8 md:p-10 bg-[var(--primary)] text-white flex flex-col justify-between">
+                    <div className="p-6 sm:p-8 md:p-10 bg-[var(--primary)] text-white flex flex-col justify-between">
                         <div>
                             <h2 className="text-2xl font-bold mb-6">Contact Information</h2>
                             <p className="mb-8 opacity-90">Fill up the form and our Team will get back to you within 24 hours.</p>
