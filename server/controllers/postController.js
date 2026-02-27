@@ -97,8 +97,10 @@ exports.createPost = async (req, res) => {
 
         if (followers && followers.length > 0) {
             const io = req.app.get('io');
-            for (const f of followers) {
-                await createAndEmitNotification(
+
+            // Execute all notifications concurrently so it doesn't block the request for too long
+            const notificationPromises = followers.map(f =>
+                createAndEmitNotification(
                     io,
                     f.follower_id,
                     'post',
@@ -106,8 +108,15 @@ exports.createPost = async (req, res) => {
                     `${poster?.full_name || 'Someone you follow'} uploaded a new skill video`,
                     userId,
                     post.id
-                );
-            }
+                ).catch(err => {
+                    console.error(`Failed to send notification to follower ${f.follower_id}:`, err);
+                })
+            );
+
+            // Use allSettled so one failed notification doesn't reject the whole batch
+            // We await it here so the serverless function doesn't exit before sending them, 
+            // but they run concurrently now.
+            await Promise.allSettled(notificationPromises);
         }
 
         res.status(201).json(post);

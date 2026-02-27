@@ -55,14 +55,21 @@ const createAndEmitNotification = async (io, userId, type, title, message, fromU
                     }
                 };
 
+                // Add a timeout so slow EmailJS responses don't crash Vercel functions
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 3000);
+
                 const emailResponse = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'Origin': 'http://localhost:5173'
                     },
-                    body: JSON.stringify(emailjsData)
+                    body: JSON.stringify(emailjsData),
+                    signal: controller.signal
                 });
+
+                clearTimeout(timeoutId);
 
                 if (!emailResponse.ok) {
                     const errText = await emailResponse.text();
@@ -70,7 +77,7 @@ const createAndEmitNotification = async (io, userId, type, title, message, fromU
                 }
             }
         } catch (emailErr) {
-            console.error('Error triggering EmailJS:', emailErr);
+            console.error('Error triggering EmailJS (or it timed out):', emailErr);
         }
 
     } catch (err) {

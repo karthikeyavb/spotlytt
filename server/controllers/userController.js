@@ -18,12 +18,14 @@ exports.getProfile = async (req, res) => {
         const { count: followersCount } = await supabase
             .from('follows')
             .select('*', { count: 'exact', head: true })
-            .eq('following_id', id);
+            .eq('following_id', id)
+            .eq('status', 'accepted');
 
         const { count: followingCount } = await supabase
             .from('follows')
             .select('*', { count: 'exact', head: true })
-            .eq('follower_id', id);
+            .eq('follower_id', id)
+            .eq('status', 'accepted');
 
         res.json({
             ...user,
