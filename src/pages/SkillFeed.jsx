@@ -15,6 +15,7 @@ const SkillFeed = () => {
     const { showToast } = useToast();
     const [posts, setPosts] = useState([]);
     const [searchQuery, setSearchQuery] = useState("");
+    const [searchTags, setSearchTags] = useState([]);
     const [loading, setLoading] = useState(true);
     const [deleteConfirm, setDeleteConfirm] = useState({ open: false, postId: null });
     const navigate = useNavigate();
@@ -188,18 +189,56 @@ const SkillFeed = () => {
                             placeholder="explore people's skill"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="block w-full pl-10 pr-3 py-4 border border-gray-200 rounded-full leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 sm:text-sm shadow-sm"
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' && searchQuery.trim() !== '') {
+                                    if (!searchTags.includes(searchQuery.trim().toLowerCase())) {
+                                        setSearchTags([...searchTags, searchQuery.trim().toLowerCase()]);
+                                    }
+                                    setSearchQuery('');
+                                }
+                            }}
+                            className="block w-full pl-10 pr-3 py-4 border border-purple-300 rounded-full leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 sm:text-sm shadow-sm transition-all"
                         />
                     </div>
                 </div>
 
+                {/* Active Search Tags */}
+                {searchTags.length > 0 && (
+                    <div className="mb-6 flex flex-wrap gap-2 justify-center max-w-2xl mx-auto pl-4">
+                        {searchTags.map((tag, index) => (
+                            <div key={index} className="flex items-center gap-1.5 bg-white border border-gray-200 px-3 py-1.5 rounded-full shadow-sm">
+                                <span className="text-sm font-medium text-gray-700">{tag}</span>
+                                <button
+                                    onClick={() => setSearchTags(searchTags.filter(t => t !== tag))}
+                                    className="text-gray-400 hover:text-red-500 transition-colors focus:outline-none"
+                                >
+                                    <X size={14} />
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                )}
+
                 {/* Grid Feed */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
-                    {posts.filter(post =>
-                        !searchQuery ||
-                        post.skill_category?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                        post.description?.toLowerCase().includes(searchQuery.toLowerCase())
-                    ).map((post) => (
+                    {posts.filter(post => {
+                        // If no Search Query AND no Search Tags, show everything
+                        if (!searchQuery && searchTags.length === 0) return true;
+
+                        // 1. Check if the post matches all confirmed Search Tags
+                        const matchesTags = searchTags.every(tag =>
+                            post.skill_category?.toLowerCase().includes(tag) ||
+                            post.description?.toLowerCase().includes(tag)
+                        );
+
+                        // 2. Check if the post matches the current typing query (if any)
+                        const matchesQuery = !searchQuery || (
+                            post.skill_category?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            post.description?.toLowerCase().includes(searchQuery.toLowerCase())
+                        );
+
+                        return matchesTags && matchesQuery;
+                    }).map((post) => (
                         <div
                             key={post.id}
                             onClick={() => {
