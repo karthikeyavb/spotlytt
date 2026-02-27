@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageCircle, Bookmark, UserPlus, Volume2, VolumeX, Play, MoreHorizontal, ArrowRight, Trash2, Eye } from 'lucide-react';
+import { MessageCircle, Bookmark, UserPlus, Volume2, VolumeX, Play, MoreHorizontal, ArrowRight, Trash2, Eye, X } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Button from '../components/Button';
 import ConfirmModal from '../components/ConfirmModal';
