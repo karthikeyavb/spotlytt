@@ -1700,51 +1700,25 @@ const SettingsPage = () => {
                 <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 items-start">
                     {/* Sidebar */}
                     <div className="w-full lg:w-80 lg:sticky lg:top-32 flex-shrink-0">
-                        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                            <div className="p-4 md:p-6 border-b border-gray-50 flex items-center justify-between lg:block">
-                                <div>
-                                    <h3 className="font-bold text-gray-900 text-lg">Settings</h3>
-                                    <p className="hidden md:block text-xs text-gray-400 mt-1 uppercase tracking-widest font-extrabold">Account Management</p>
-                                </div>
-                                <button
-                                    onClick={logout}
-                                    className="lg:hidden p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                                    title="Logout"
-                                >
-                                    <LogOut size={20} />
-                                </button>
-                            </div>
+                        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden sticky lg:top-32">
 
-                            <nav className="p-2 grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-col gap-1">
+
+                            <nav className="flex overflow-x-auto md:block border-b border-gray-100 md:border-b-0 hide-scrollbar">
                                 {sidebarItems.map((item) => {
-                                    const Icon = item.icon;
                                     const isActive = activeSection === item.id;
                                     return (
                                         <button
                                             key={item.id}
                                             onClick={() => setActiveSection(item.id)}
-                                            className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group ${isActive
-                                                ? 'bg-purple-50 text-purple-600 font-bold shadow-sm'
-                                                : 'text-gray-500 font-medium hover:bg-gray-50 hover:text-gray-900'
-                                                }`}
+                                            className={`px-4 py-3 md:px-6 md:py-4 transition-all whitespace-nowrap md:whitespace-normal text-left font-medium border-b-2 md:border-b-0 md:border-l-2 md:w-full ${isActive ? 'border-purple-600 text-purple-600 bg-purple-50/50' : 'border-transparent text-gray-500 hover:text-gray-900 hover:bg-gray-50'}`}
                                         >
-                                            <Icon size={18} className={`shrink-0 transition-colors ${isActive ? 'text-purple-600' : 'text-gray-400 group-hover:text-gray-600'}`} />
-                                            <span className="text-sm truncate">{item.id}</span>
+                                            {item.id}
                                         </button>
                                     );
                                 })}
                             </nav>
 
-                            {/* Logout Desktop */}
-                            <div className="hidden lg:block p-4 border-t border-gray-50">
-                                <button
-                                    onClick={logout}
-                                    className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-red-500 hover:bg-red-50 transition-colors group"
-                                >
-                                    <LogOut size={18} className="group-hover:translate-x-1 transition-transform" />
-                                    <span className="font-bold text-sm">Log out</span>
-                                </button>
-                            </div>
+
                         </div>
                     </div>
 

@@ -60,6 +60,8 @@ function App() {
                 <Route path="/people" element={<PeoplePage />} />
                 <Route path="/privacy" element={<PrivacyPolicyPage />} />
                 <Route path="/faq" element={<FAQPage />} />
+                {/* Catch-all route to handle unknown paths and prevent warnings */}
+                <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Router>
           </NotificationProvider>
