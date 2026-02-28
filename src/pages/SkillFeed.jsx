@@ -55,6 +55,7 @@ const SkillFeed = () => {
     const [commentInput, setCommentInput] = useState("");
     const [comments, setComments] = useState([]);
     const [isFollowing, setIsFollowing] = useState(false);
+    const [isPending, setIsPending] = useState(false);
     const { user } = useAuth();
 
     useEffect(() => {
@@ -74,8 +75,10 @@ const SkillFeed = () => {
                     if (user && selectedPost.user_id && user.id !== selectedPost.user_id) {
                         const statusData = await api.users.getFollowStatus(selectedPost.user_id, user.id);
                         setIsFollowing(statusData.isFollowing);
+                        setIsPending(statusData.status === 'pending');
                     } else {
                         setIsFollowing(false);
+                        setIsPending(false);
                     }
                 } catch (error) {
                     console.error("Failed to fetch details", error);
@@ -112,12 +115,18 @@ const SkillFeed = () => {
         if (selectedPost.user_id === user.id) return;
 
         try {
-            if (isFollowing) {
+            if (isFollowing || isPending) {
                 await api.users.unfollow(selectedPost.user_id, user.id);
                 setIsFollowing(false);
+                setIsPending(false);
             } else {
-                await api.users.follow(selectedPost.user_id, user.id);
-                setIsFollowing(true);
+                const res = await api.users.follow(selectedPost.user_id, user.id);
+                if (res && res.message === "Follow request sent") {
+                    setIsPending(true);
+                    showToast("Follow request sent", "info");
+                } else {
+                    setIsFollowing(true);
+                }
             }
         } catch (error) {
             console.error("Failed to toggle follow", error);
@@ -175,7 +184,7 @@ const SkillFeed = () => {
         <div className="min-h-screen bg-gray-50 text-gray-900 font-sans">
             <Navbar className={`fixed top-0 w-full z-50 transition-transform duration-300 ${isVisible ? 'translate-y-0' : '-translate-y-full'}`} />
 
-            <div className="max-w-7xl mx-auto px-4 pt-24 pb-8">
+            <div className="max-w-7xl mx-auto px-4 pt-32 md:pt-36 lg:pt-40 pb-8">
                 {/* Search Bar */}
                 <div className="mb-8 flex justify-center">
                     <div className="relative w-full max-w-2xl">
@@ -383,10 +392,10 @@ const SkillFeed = () => {
                                                 onClick={handleFollowToggle}
                                                 className={`px-4 py-1.5 text-sm font-semibold rounded-full transition-colors ${isFollowing
                                                     ? 'bg-gray-100 text-gray-800 hover:bg-gray-200'
-                                                    : 'bg-black text-white hover:bg-gray-800'
+                                                    : 'bg-[var(--primary)] text-white hover:opacity-90'
                                                     }`}
                                             >
-                                                {isFollowing ? 'Following' : 'Follow'}
+                                                {isFollowing ? 'Following' : isPending ? 'Request Sent' : 'Follow'}
                                             </button>
                                         )}
                                     </div>

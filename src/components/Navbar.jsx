@@ -35,13 +35,13 @@ const Navbar = ({ className = "" }) => {
         <nav className={`fixed top-0 w-full bg-[var(--bg-white)]/80 backdrop-blur-md z-50 shadow-sm border-b border-gray-100 transition-transform duration-300 ${className}`}>
             <div className="container mx-auto px-4 py-3 md:py-4 flex justify-between items-center relative">
                 {/* Left Side: Logo & Search */}
-                <div className="flex items-center gap-4 md:gap-6">
+                <div className="flex items-center gap-4 md:gap-6 shrink-0">
                     <Link to="/" className="flex items-center gap-2 text-xl md:text-3xl font-bold font-heading text-[var(--primary)] z-50 relative shrink-0">
                         Spotlytt
                     </Link>
 
                     {user && (
-                        <div className="hidden lg:flex items-center relative">
+                        <div className="hidden lg:flex items-center relative shrink-0">
                             <Search className="absolute left-3 text-gray-400" size={18} />
                             <input
                                 type="text"
@@ -54,7 +54,7 @@ const Navbar = ({ className = "" }) => {
                 </div>
 
                 {/* Center: Nav Links */}
-                <div className="hidden lg:flex items-center gap-4 lg:gap-8 absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2">
+                <div className="hidden lg:flex items-center justify-center gap-4 lg:gap-8 flex-1 px-4 min-w-[300px]">
                     {user ? (
                         <>
                             <Link to="/feed" className="text-sm lg:text-base font-bold text-[var(--primary)] hover:text-purple-700 transition-colors whitespace-nowrap">
@@ -94,7 +94,7 @@ const Navbar = ({ className = "" }) => {
                 </div>
 
                 {/* Right Side: Auth/Profile/Notifs */}
-                <div className="hidden lg:flex items-center gap-4">
+                <div className="hidden lg:flex items-center gap-4 shrink-0">
                     {user ? (
                         <>
                             {/* Notification Bell */}

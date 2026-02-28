@@ -252,7 +252,7 @@ exports.getConnections = async (req, res) => {
         const { id } = req.params;
 
         // Get followers (people who follow me)
-        const { data: followers, error: followersError } = await supabase
+        const { data: followersData, error: followersError } = await supabase
             .from('follows')
             .select(`
                 follower_id,
@@ -260,12 +260,11 @@ exports.getConnections = async (req, res) => {
                 status
             `)
             .eq('following_id', id);
-        // .eq('status', 'accepted'); // Allow all for now, or maybe just accepted? Let's allow all so they show up.
 
         if (followersError) throw followersError;
 
         // Get following (people I follow)
-        const { data: following, error: followingError } = await supabase
+        const { data: followingData, error: followingError } = await supabase
             .from('follows')
             .select(`
                 following_id,
@@ -273,28 +272,13 @@ exports.getConnections = async (req, res) => {
                 status
             `)
             .eq('follower_id', id);
-        // .eq('status', 'accepted'); // Definitely allow all I follow, even if pending.
 
         if (followingError) throw followingError;
 
-        // Combine and dedup
-        const connectionsMap = new Map();
+        const followers = followersData.map(f => f.users).filter(Boolean);
+        const following = followingData.map(f => f.users).filter(Boolean);
 
-        followers.forEach(f => {
-            if (f.users) {
-                connectionsMap.set(f.users.id, f.users);
-            }
-        });
-
-        following.forEach(f => {
-            if (f.users) {
-                connectionsMap.set(f.users.id, f.users);
-            }
-        });
-
-        const connections = Array.from(connectionsMap.values());
-
-        res.json(connections);
+        res.json({ followers, following });
     } catch (err) {
         console.error("Get Connections Error:", err);
         res.status(500).json({ message: "Server error" });

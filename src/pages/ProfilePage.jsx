@@ -8,6 +8,7 @@ import Navbar from '../components/Navbar';
 import Button from '../components/Button';
 import MediaRecorderModal from '../components/MediaRecorderModal';
 import ConfirmModal from '../components/ConfirmModal';
+import ConnectionsModal from '../components/ConnectionsModal';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { supabase } from '../supabaseClient';
@@ -24,6 +25,10 @@ const ProfilePage = () => {
     const [isFollowing, setIsFollowing] = useState(false);
     const [isPending, setIsPending] = useState(false);
     const [isOwnProfile, setIsOwnProfile] = useState(false);
+
+    // Connections State
+    const [connections, setConnections] = useState({ followers: [], following: [] });
+    const [connectionsModal, setConnectionsModal] = useState({ isOpen: false, tab: 'followers' });
 
     const { id } = useParams();
     console.log("ProfilePage Params:", { id, userId: user?.id, path: window.location.pathname });
@@ -83,24 +88,10 @@ const ProfilePage = () => {
         const targetId = profileData?.id || user?.id;
         if (!targetId) return;
 
+        // Ensure we copy the absolute URL to the profile
         const profileLink = `${window.location.origin}/profile/${targetId}`;
-        const profileName = profileData?.full_name || user?.full_name || 'User';
 
-        if (navigator.share) {
-            try {
-                await navigator.share({
-                    title: `${profileName}'s Profile`,
-                    text: `Check out ${profileName}'s profile on Spotlight!`,
-                    url: profileLink,
-                });
-            } catch (error) {
-                if (error.name !== 'AbortError') {
-                    fallbackCopyTextToClipboard(profileLink);
-                }
-            }
-        } else {
-            fallbackCopyTextToClipboard(profileLink);
-        }
+        fallbackCopyTextToClipboard(profileLink);
     };
 
     const fallbackCopyTextToClipboard = (text) => {
@@ -241,6 +232,18 @@ const ProfilePage = () => {
                     const posts = await api.posts.getUserPosts(targetUserId);
                     setUserPosts(posts);
 
+                    // Fetch Connections
+                    try {
+                        const connectionsData = await api.users.getConnections(targetUserId);
+                        // The endpoint now returns { followers: [], following: [] }
+                        setConnections({
+                            followers: connectionsData.followers || [],
+                            following: connectionsData.following || []
+                        });
+                    } catch (error) {
+                        console.error("Failed to fetch connections", error);
+                    }
+
                 } catch (error) {
                     console.error("Failed to fetch profile/posts", error);
                     // If fetching specific user fails, redirect or show error?
@@ -315,11 +318,11 @@ const ProfilePage = () => {
                                 <div className="flex flex-row flex-wrap justify-center sm:justify-end gap-2 w-full sm:w-auto">
                                     {/* {!isOwnProfile && ( */}
                                     <Button
-                                        className={`${isFollowing ? 'bg-gray-100 text-gray-800' : isPending ? 'bg-yellow-50 text-yellow-700 border border-yellow-200' : 'bg-purple-600 text-white'} hover:opacity-90 px-4 sm:px-6 py-2 rounded-xl font-bold shadow-md transition-all flex-1 sm:flex-none text-sm md:text-base`}
+                                        className={`hover:opacity-90 px-4 sm:px-6 py-2 rounded-xl font-bold shadow-md transition-all flex-1 sm:flex-none text-sm md:text-base ${isFollowing ? 'bg-gray-100 text-gray-800' : 'bg-[var(--primary)] text-white'}`}
                                         onClick={handleFollowToggle}
                                     >
                                         <span>
-                                            {isFollowing ? 'Following' : isPending ? 'Requested' : 'Follow'}
+                                            {isFollowing ? 'Following' : isPending ? 'Request Sent' : 'Follow'}
                                         </span>
                                     </Button>
                                     <Button
@@ -347,13 +350,19 @@ const ProfilePage = () => {
                             </div>
 
                             <div className="flex justify-center md:justify-start gap-8 md:gap-12 mb-8 border-b border-gray-100 pb-8 w-full">
-                                <div className="text-center md:text-left">
+                                <div
+                                    className="text-center md:text-left cursor-pointer hover:opacity-80 transition-opacity"
+                                    onClick={() => setConnectionsModal({ isOpen: true, tab: 'followers' })}
+                                >
                                     <div className="font-bold text-xl md:text-2xl text-gray-900">{displayData.followers_count || 0}</div>
-                                    <div className="text-xs text-gray-500 font-bold tracking-wider mt-1">Followers</div>
+                                    <div className="text-xs text-purple-600 font-bold tracking-wider mt-1 hover:underline">Followers</div>
                                 </div>
-                                <div className="text-center md:text-left">
+                                <div
+                                    className="text-center md:text-left cursor-pointer hover:opacity-80 transition-opacity"
+                                    onClick={() => setConnectionsModal({ isOpen: true, tab: 'following' })}
+                                >
                                     <div className="font-bold text-xl md:text-2xl text-gray-900">{displayData.following_count || 0}</div>
-                                    <div className="text-xs text-gray-500 font-bold tracking-wider mt-1">Following</div>
+                                    <div className="text-xs text-purple-600 font-bold tracking-wider mt-1 hover:underline">Following</div>
                                 </div>
                             </div>
 
@@ -663,6 +672,17 @@ const ProfilePage = () => {
                 onClose={() => setIsRecorderOpen(false)}
                 mode={recordingMode}
                 onSave={handleSaveMedia}
+            />
+
+            <ConnectionsModal
+                isOpen={connectionsModal.isOpen}
+                onClose={() => setConnectionsModal({ ...connectionsModal, isOpen: false })}
+                initialTab={connectionsModal.tab}
+                followers={connections.followers}
+                following={connections.following}
+                onNavigateToProfile={(userId) => {
+                    navigate(`/profile/${userId}`);
+                }}
             />
 
             {/* Media Player Overlay */}
