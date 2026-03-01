@@ -26,6 +26,7 @@ exports.getAllPosts = async (req, res) => {
         res.json(formattedPosts);
     } catch (err) {
         console.error(err);
+        require('fs').appendFileSync(require('path').join(__dirname, '../debug.log'), `\n[ERROR] /api/posts: ${err.message}\n${err.stack}\n`);
         res.status(500).json({ message: 'Server error' });
     }
 };

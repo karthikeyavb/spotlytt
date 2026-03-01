@@ -243,6 +243,8 @@ const SettingsPage = () => {
         last_name: '',
         username: '',
         email: '',
+        headline: '',
+        bio: '',
         country_code: '+1',
         phone_number: '',
         city: '',
@@ -331,6 +333,8 @@ const SettingsPage = () => {
                 first_name: user.first_name || '',
                 last_name: user.last_name || '',
                 username: user.username || '',
+                headline: user.headline || '',
+                bio: user.bio || '',
                 email: user.email || '',
                 country_code: user.country_code || '+1',
                 phone_number: user.phone_number || '',
@@ -400,6 +404,8 @@ const SettingsPage = () => {
                 last_name: profileForm.last_name,
                 full_name: `${profileForm.first_name} ${profileForm.last_name}`.trim(),
                 username: profileForm.username,
+                headline: profileForm.headline,
+                bio: profileForm.bio,
                 email: profileForm.email,
                 country_code: profileForm.country_code,
                 phone_number: profileForm.phone_number,
@@ -793,6 +799,35 @@ const SettingsPage = () => {
                                         placeholder="username"
                                     />
                                 </div>
+                            </div>
+
+                            {/* Headline */}
+                            <div>
+                                <label className="block text-sm font-semibold text-gray-700 mb-2">Headline</label>
+                                <input
+                                    type="text"
+                                    value={profileForm.headline}
+                                    onChange={(e) => handleProfileChange('headline', e.target.value)}
+                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50/50 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-400 transition-all"
+                                    placeholder="E.g. Software Engineer at Tech Corp"
+                                />
+                            </div>
+
+                            {/* Bio */}
+                            <div>
+                                <div className="flex justify-between items-end mb-2">
+                                    <label className="block text-sm font-semibold text-gray-700">Bio</label>
+                                    <span className={`text-xs font-semibold ${profileForm.bio.length >= 500 ? 'text-red-500' : 'text-gray-400'}`}>
+                                        {profileForm.bio.length} / 500
+                                    </span>
+                                </div>
+                                <textarea
+                                    maxLength="500"
+                                    value={profileForm.bio}
+                                    onChange={(e) => handleProfileChange('bio', e.target.value)}
+                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50/50 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-400 transition-all min-h-[140px] resize-y"
+                                    placeholder="Tell us a little about yourself..."
+                                />
                             </div>
 
                             {/* Email */}

@@ -132,9 +132,7 @@ const PeoplePage = () => {
                                                 onClick={() => handleFollow(targetUser)}
                                                 className={`shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all active:scale-95 ${isFollowing
                                                     ? 'bg-gray-100 text-gray-800 hover:bg-red-50 hover:text-red-600'
-                                                    : isPending
-                                                        ? 'bg-yellow-50 text-yellow-700 border border-yellow-200'
-                                                        : 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white hover:shadow-lg shadow-purple-200'
+                                                    : 'bg-[var(--primary)] text-white hover:opacity-90'
                                                     }`}
                                             >
                                                 {isFollowing ? (
@@ -145,7 +143,7 @@ const PeoplePage = () => {
                                                     <UserPlus size={16} className="hidden sm:block" />
                                                 )}
                                                 <span>
-                                                    {isFollowing ? 'Following' : isPending ? 'Requested' : 'Follow'}
+                                                    {isFollowing ? 'Following' : isPending ? 'Request Sent' : 'Follow'}
                                                 </span>
                                             </Button>
                                         )}

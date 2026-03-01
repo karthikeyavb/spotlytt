@@ -39,46 +39,7 @@ const createAndEmitNotification = async (io, userId, type, title, message, fromU
             io.to(userId).emit('new_notification', notification);
         }
 
-        // Send Real-Time Email via EmailJS REST API
-        try {
-            // First, fetch the recipient's email address
-            const { data: userRecord } = await supabase.from('users').select('email').eq('id', userId).single();
-            if (userRecord && userRecord.email) {
-                const emailjsData = {
-                    service_id: 'service_alp321d',
-                    template_id: 'template_mbpl09b',
-                    user_id: '-pl_QddVMHXOgybF9', // Public Key
-                    template_params: {
-                        to_email: userRecord.email,
-                        message: `${title}: ${message}`,
-                        link: 'http://localhost:5173/profile' // Generic link to open the app
-                    }
-                };
-
-                // Add a timeout so slow EmailJS responses don't crash Vercel functions
-                const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 3000);
-
-                const emailResponse = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Origin': 'http://localhost:5173'
-                    },
-                    body: JSON.stringify(emailjsData),
-                    signal: controller.signal
-                });
-
-                clearTimeout(timeoutId);
-
-                if (!emailResponse.ok) {
-                    const errText = await emailResponse.text();
-                    console.error('Failed to send EmailJS notification:', errText);
-                }
-            }
-        } catch (emailErr) {
-            console.error('Error triggering EmailJS (or it timed out):', emailErr);
-        }
+        // EmailJS code removed to avoid sending OTP emails for all notifications
 
     } catch (err) {
         console.error('Failed to create notification:', err);
@@ -106,6 +67,7 @@ exports.getNotifications = async (req, res) => {
         res.json(notifications);
     } catch (err) {
         console.error(err);
+        require('fs').appendFileSync(require('path').join(__dirname, '../debug.log'), `\n[ERROR] /api/notifications: ${err.message}\n${err.stack}\n`);
         res.status(500).json({ message: 'Server error' });
     }
 };

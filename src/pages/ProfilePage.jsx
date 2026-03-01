@@ -365,10 +365,11 @@ const ProfilePage = () => {
                                     <div className="text-xs text-purple-600 font-bold tracking-wider mt-1 hover:underline">Following</div>
                                 </div>
                             </div>
-
-                            <p className="text-gray-600 leading-relaxed max-w-2xl text-base md:text-lg mx-auto md:mx-0">
-                                {displayData.bio || "No bio available."}
-                            </p>
+                            <div className="bg-gray-50/50 p-6 md:p-8 rounded-2xl mb-8">
+                                <p className="text-gray-700 leading-relaxed text-sm md:text-base text-justify whitespace-pre-line">
+                                    {displayData.bio || "No bio available."}
+                                </p>
+                            </div>
                         </div>
                     </div>
                 </div>
