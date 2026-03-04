@@ -253,7 +253,7 @@ const SkillFeed = () => {
                             onClick={() => {
                                 setSelectedPost(post);
                                 // Increment view count
-                                api.posts.incrementViews(post.id).catch(err => console.error('Failed to increment views', err));
+                                api.posts.incrementViews(post.id, user?.id).catch(err => console.error('Failed to increment views', err));
                             }}
                             className="relative aspect-[3/4] bg-gray-900 rounded-2xl overflow-hidden shadow-lg group cursor-pointer hover:scale-[1.02] transition-transform duration-200"
                         >

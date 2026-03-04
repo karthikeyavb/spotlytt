@@ -134,11 +134,15 @@ export const api = {
             });
             return res.json();
         },
-        incrementViews: async (postId) => {
-            const res = await fetch(`${API_URL}/posts/${postId}/view`, {
+        incrementViews: async (postId, userId = null) => {
+            const options = {
                 method: 'POST',
                 headers: getHeaders()
-            });
+            };
+            if (userId) {
+                options.body = JSON.stringify({ userId });
+            }
+            const res = await fetch(`${API_URL}/posts/${postId}/view`, options);
             return res.json();
         }
     },

@@ -316,29 +316,34 @@ const ProfilePage = () => {
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
                                 <h1 className="text-3xl md:text-4xl font-bold text-gray-900 tracking-tight">{displayData.full_name}</h1>
                                 <div className="flex flex-row flex-wrap justify-center sm:justify-end gap-2 w-full sm:w-auto">
-                                    {/* {!isOwnProfile && ( */}
-                                    <Button
-                                        className={`hover:opacity-90 px-4 sm:px-6 py-2 rounded-xl font-bold shadow-md transition-all flex-1 sm:flex-none text-sm md:text-base ${isFollowing ? 'bg-gray-100 text-gray-800' : 'bg-[var(--primary)] text-white'}`}
-                                        onClick={handleFollowToggle}
-                                    >
-                                        <span>
-                                            {isFollowing ? 'Following' : isPending ? 'Request Sent' : 'Follow'}
-                                        </span>
-                                    </Button>
-                                    <Button
-                                        variant="outline"
-                                        className="!border-gray-200 !text-purple-600 hover:bg-gray-50 px-4 sm:px-6 py-2 rounded-xl font-bold transition-colors flex-1 sm:flex-none text-sm md:text-base"
-                                        onClick={() => navigate('/messages')}
-                                    >
-                                        Message
-                                    </Button>
-                                    <Button
-                                        variant="outline"
-                                        className="!border-gray-200 !text-purple-600 hover:bg-gray-50 p-2 rounded-xl transition-colors sm:flex-none"
-                                        onClick={() => navigate('/settings')}
-                                    >
-                                        <Settings size={20} />
-                                    </Button>
+                                    {!isOwnProfile && (
+                                        <>
+                                            <Button
+                                                className={`hover:opacity-90 px-4 sm:px-6 py-2 rounded-xl font-bold shadow-md transition-all flex-1 sm:flex-none text-sm md:text-base ${isFollowing ? 'bg-gray-100 text-gray-800' : 'bg-purple-600 text-white'}`}
+                                                onClick={handleFollowToggle}
+                                            >
+                                                <span>
+                                                    {isFollowing ? 'Following' : isPending ? 'Request Sent' : 'Follow'}
+                                                </span>
+                                            </Button>
+                                            <Button
+                                                variant="outline"
+                                                className="!border-gray-200 !text-purple-600 hover:bg-gray-50 px-4 sm:px-6 py-2 rounded-xl font-bold transition-colors flex-1 sm:flex-none text-sm md:text-base"
+                                                onClick={() => navigate('/messages')}
+                                            >
+                                                Message
+                                            </Button>
+                                        </>
+                                    )}
+                                    {isOwnProfile && (
+                                        <Button
+                                            variant="outline"
+                                            className="!border-gray-200 !text-purple-600 hover:bg-gray-50 p-2 rounded-xl transition-colors sm:flex-none"
+                                            onClick={() => navigate('/settings')}
+                                        >
+                                            <Settings size={20} />
+                                        </Button>
+                                    )}
                                 </div>
                             </div>
 
@@ -413,7 +418,10 @@ const ProfilePage = () => {
                                     userPosts.filter(p => p.media_type !== 'audio').map((video) => (
                                         <div
                                             key={video.id}
-                                            onClick={() => setPlayingMedia(video)}
+                                            onClick={() => {
+                                                setPlayingMedia(video);
+                                                api.posts.incrementViews(video.id, user?.id).catch(err => console.error('Failed to increment views', err));
+                                            }}
                                             className="group relative aspect-[3/4] rounded-3xl overflow-hidden cursor-pointer shadow-md hover:shadow-xl transition-all hover:-translate-y-1"
                                         >
                                             <div className="absolute inset-0 flex items-center justify-center z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
@@ -483,7 +491,10 @@ const ProfilePage = () => {
                                     userPosts.filter(p => p.media_type === 'audio').map((item) => (
                                         <div
                                             key={item.id}
-                                            onClick={() => setPlayingMedia(item)}
+                                            onClick={() => {
+                                                setPlayingMedia(item);
+                                                api.posts.incrementViews(item.id, user?.id).catch(err => console.error('Failed to increment views', err));
+                                            }}
                                             className="bg-white p-5 md:p-6 rounded-[2rem] shadow-sm border border-gray-100 hover:shadow-md transition-all cursor-pointer group relative"
                                         >
                                             {/* Delete Button */}
@@ -650,10 +661,10 @@ const ProfilePage = () => {
                             className="mb-6 flex flex-col gap-4 items-end"
                         >
                             <Button variant="secondary" onClick={() => handleOpenRecorder('video')} className="group shadow-xl flex items-center gap-3 px-6 py-4 rounded-2xl text-lg font-bold hover:bg-purple-600 hover:text-white transition-colors whitespace-nowrap">
-                                <Video size={24} className="text-purple-600 group-hover:text-white transition-colors" /> Record Video
+                                <Video size={24} className="text-purple-600 group-hover:text-white transition-colors" /> Create New Video
                             </Button>
                             <Button variant="secondary" onClick={() => handleOpenRecorder('audio')} className="group shadow-xl flex items-center gap-3 px-6 py-4 rounded-2xl text-lg font-bold hover:bg-purple-600 hover:text-white transition-colors whitespace-nowrap">
-                                <Mic size={24} className="text-purple-600 group-hover:text-white transition-colors" /> Record Audio
+                                <Mic size={24} className="text-purple-600 group-hover:text-white transition-colors" /> Create New Audio
                             </Button>
                         </motion.div>
                     )}

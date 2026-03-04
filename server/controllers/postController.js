@@ -343,16 +343,41 @@ exports.addComment = async (req, res) => {
 exports.incrementViews = async (req, res) => {
     try {
         const { postId } = req.params;
+        const { userId } = req.body; // Extract user ID from request body
 
-        // Fetch current views_count
+        // Fetch current views_count and user_id to prevent self-view counting
         const { data: post, error: fetchError } = await supabase
             .from('posts')
-            .select('views_count')
+            .select('views_count, user_id')
             .eq('id', postId)
             .single();
 
         if (fetchError || !post) {
             return res.status(404).json({ message: 'Post not found' });
+        }
+
+        // If userId is provided, ensure they aren't the post's author
+        if (userId && String(post.user_id) === String(userId)) {
+            return res.json({ success: true, views_count: post.views_count || 0, ignored: true });
+        }
+
+        // If user is logged in, check if they've viewed this before
+        if (userId) {
+            const { data: existingView } = await supabase
+                .from('post_views')
+                .select('*')
+                .match({ user_id: userId, post_id: postId })
+                .maybeSingle();
+
+            if (existingView) {
+                // User has already viewed this, skip increment
+                return res.json({ success: true, views_count: post.views_count || 0, ignored: true });
+            }
+
+            // Record this user's view
+            await supabase
+                .from('post_views')
+                .insert([{ user_id: userId, post_id: postId }]);
         }
 
         // Increment

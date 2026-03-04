@@ -28,6 +28,10 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
     const chunksRef = useRef([]);
     const timerRef = useRef(null);
     const sizeRef = useRef(0);
+    const autoNextRef = useRef(false);
+
+    const MAX_TIME_SECONDS = 90;
+    const MAX_SIZE_BYTES = 30 * 1024 * 1024;
 
     const [locationSearch, setLocationSearch] = useState('');
     const [showLocationDropdown, setShowLocationDropdown] = useState(false);
@@ -57,6 +61,15 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
         }
         return () => stopStream();
     }, [isOpen, mode]);
+
+    useEffect(() => {
+        if (isRecording) {
+            if (recordingTime >= MAX_TIME_SECONDS || currentSize >= MAX_SIZE_BYTES) {
+                autoNextRef.current = true;
+                stopRecording();
+            }
+        }
+    }, [recordingTime, currentSize, isRecording]);
 
     const resetAll = () => {
         setStep('record');
@@ -149,6 +162,10 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
                 setCurrentSize(blob.size);
                 stopStream();
 
+                if (autoNextRef.current) {
+                    setStep('details');
+                    autoNextRef.current = false;
+                }
                 // Do not auto-transition to details step, let user preview in record step
             };
 
@@ -247,19 +264,17 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-200">
             <div className="bg-white rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
                 {/* Header */}
-                <div className="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50 flex-shrink-0">
-                    <div className="flex items-center gap-3">
-                        <button onClick={handleBack} className="p-2 hover:bg-gray-200 rounded-full transition-colors">
-                            <ArrowLeft size={20} />
-                        </button>
-                        <h3 className="font-bold text-lg flex items-center gap-2">
-                            {step === 'record'
-                                ? `Record ${mode === 'video' ? 'Video' : 'Audio'}`
-                                : `New ${mode === 'video' ? 'Video' : 'Audio'}`
-                            }
-                        </h3>
-                    </div>
-                    <button onClick={onClose} className="p-2 hover:bg-gray-200 rounded-full transition-colors">
+                <div className="p-4 border-b border-gray-100 flex items-center bg-gray-50 flex-shrink-0 relative">
+                    <button onClick={handleBack} className="p-2 hover:bg-gray-200 rounded-full transition-colors absolute left-4">
+                        <ArrowLeft size={20} />
+                    </button>
+                    <h3 className="font-bold text-lg w-full text-center">
+                        {step === 'record'
+                            ? `Record ${mode === 'video' ? 'Video' : 'Audio'}`
+                            : `New ${mode === 'video' ? 'Video' : 'Audio'}`
+                        }
+                    </h3>
+                    <button onClick={onClose} className="p-2 hover:bg-gray-200 rounded-full transition-colors absolute right-4">
                         <X size={20} />
                     </button>
                 </div>
@@ -340,11 +355,11 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
                             </div>
                             <div className="flex items-center gap-3 text-sm">
                                 <span className={`font-mono font-bold ${isRecording ? 'text-red-500' : 'text-gray-600'}`}>
-                                    {formatTime(recordingTime)}
+                                    {formatTime(recordingTime)} / {formatTime(MAX_TIME_SECONDS)}
                                 </span>
                                 {(isRecording || mediaBlob) && (
                                     <span className="text-gray-400 font-medium bg-gray-100 px-2 py-0.5 rounded-md text-xs">
-                                        {formatSize(currentSize)}
+                                        {formatSize(currentSize)} / {formatSize(MAX_SIZE_BYTES)}
                                     </span>
                                 )}
                             </div>
@@ -372,7 +387,7 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
                                 )
                             ) : (
                                 /* Post-recording: Retry + Next */
-                                <div className="flex gap-4 w-full justify-center">
+                                <div className="flex justify-between w-full px-4">
                                     <Button
                                         variant="outline"
                                         onClick={handleRetry}
@@ -384,7 +399,7 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
                                         onClick={handleNext}
                                         className="bg-purple-600 text-white flex items-center gap-2 shadow-lg shadow-purple-200 px-6 py-3 rounded-full font-bold"
                                     >
-                                        Preview / Edit Details <ArrowRight size={18} />
+                                        Next <ArrowRight size={18} />
                                     </Button>
                                 </div>
                             )}
@@ -489,7 +504,7 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
                                     )}
                                 </div>
                             </div>
-                            {/* Title (Required now) */}
+                            {/* Title */}
                             <div>
                                 <label className="text-sm font-bold text-gray-700 mb-1.5 flex items-center gap-1.5">
                                     <Type size={14} className="text-blue-500" /> Title <span className="text-gray-400 font-normal text-xs ml-1">(Optional)</span>

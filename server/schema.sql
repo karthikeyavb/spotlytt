@@ -63,6 +63,14 @@ CREATE TABLE IF NOT EXISTS likes (
     PRIMARY KEY (user_id, post_id)
 );
 
+-- POST VIEWS
+CREATE TABLE IF NOT EXISTS post_views (
+    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    post_id UUID REFERENCES posts(id) ON DELETE CASCADE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    PRIMARY KEY (user_id, post_id)
+);
+
 -- JOBS
 CREATE TABLE IF NOT EXISTS jobs (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
