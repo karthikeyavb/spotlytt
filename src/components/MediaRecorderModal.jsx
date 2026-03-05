@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { X, Video, Mic, Square, Play, Pause, RotateCcw, ArrowRight, Volume2, MapPin, Tag, FileText, Type, Search, ArrowLeft } from 'lucide-react';
+import { X, Video, Mic, Square, Play, Pause, RotateCcw, ArrowRight, Volume2, Tag, FileText, Type, Search, ArrowLeft } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import Button from './Button';
 import { locations } from '../constants/locations';
@@ -465,7 +465,7 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
                             {/* Location */}
                             <div className="relative z-50">
                                 <label className="text-sm font-bold text-gray-700 mb-1.5 flex items-center gap-1.5">
-                                    <MapPin size={14} className="text-pink-500" /> Location <span className="text-gray-400 font-normal text-xs ml-1">(Optional)</span>
+                                    <span className="text-sm mr-1">📍</span> Location <span className="text-gray-400 font-normal text-xs ml-1">(Optional)</span>
                                 </label>
                                 <div className="relative" ref={locationRef}>
                                     <input
@@ -493,7 +493,7 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
                                                     }}
                                                     className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-purple-50 transition-colors text-left"
                                                 >
-                                                    <MapPin size={14} className="text-gray-400 shrink-0" />
+                                                    <span className="text-sm shrink-0 grayscale opacity-80">📍</span>
                                                     <span>{loc}</span>
                                                 </button>
                                             ))}

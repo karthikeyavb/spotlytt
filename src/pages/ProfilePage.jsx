@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
 import { useNavigate, useParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MapPin, Video, Mic, Users, UserPlus, Play, Pause, Settings, Plus, X, Trash2, MessageSquare, UploadCloud, Briefcase, Share2, ArrowRight, Eye } from 'lucide-react';
+import { Video, Mic, Users, UserPlus, Play, Pause, Settings, Plus, X, Trash2, MessageSquare, UploadCloud, Briefcase, Share2, ArrowRight, Eye } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Button from '../components/Button';
 import MediaRecorderModal from '../components/MediaRecorderModal';
@@ -111,7 +111,7 @@ const ProfilePage = () => {
 
     const handleFollowToggle = async () => {
         if (!user) return showToast("Please login to follow users", "error");
-        if (isOwnProfile) return;
+        if (isOwnProfile) return showToast("You cannot follow yourself", "info");
 
         try {
             if (isFollowing || isPending) {
@@ -144,7 +144,9 @@ const ProfilePage = () => {
         try {
             const type = metadata?.mediaType || recordingMode || (blob.type.startsWith('video/') ? 'video' : 'audio');
             // 1. Upload to Supabase Storage
-            const fileExt = blob.type.split('/')[1] || 'webm';
+            // Clean the extension (e.g., from 'video/webm;codecs=vp8,opus' to 'webm')
+            const cleanExtMatch = blob.type.match(/\/([a-zA-Z0-9]+)/);
+            const fileExt = cleanExtMatch ? cleanExtMatch[1] : 'webm';
             const fileName = `media_${Date.now()}.${fileExt}`;
 
             // Upload
@@ -152,7 +154,8 @@ const ProfilePage = () => {
                 .from('media')
                 .upload(fileName, blob, {
                     cacheControl: '3600',
-                    upsert: false
+                    upsert: false,
+                    contentType: blob.type
                 });
 
             if (uploadError) throw uploadError;
@@ -316,25 +319,24 @@ const ProfilePage = () => {
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
                                 <h1 className="text-3xl md:text-4xl font-bold text-gray-900 tracking-tight">{displayData.full_name}</h1>
                                 <div className="flex flex-row flex-wrap justify-center sm:justify-end gap-2 w-full sm:w-auto">
-                                    {!isOwnProfile && (
-                                        <>
-                                            <Button
-                                                className={`hover:opacity-90 px-4 sm:px-6 py-2 rounded-xl font-bold shadow-md transition-all flex-1 sm:flex-none text-sm md:text-base ${isFollowing ? 'bg-gray-100 text-gray-800' : 'bg-purple-600 text-white'}`}
-                                                onClick={handleFollowToggle}
-                                            >
-                                                <span>
-                                                    {isFollowing ? 'Following' : isPending ? 'Request Sent' : 'Follow'}
-                                                </span>
-                                            </Button>
-                                            <Button
-                                                variant="outline"
-                                                className="!border-gray-200 !text-purple-600 hover:bg-gray-50 px-4 sm:px-6 py-2 rounded-xl font-bold transition-colors flex-1 sm:flex-none text-sm md:text-base"
-                                                onClick={() => navigate('/messages')}
-                                            >
-                                                Message
-                                            </Button>
-                                        </>
-                                    )}
+                                    <Button
+                                        className={`hover:opacity-90 px-4 sm:px-6 py-2 rounded-xl font-bold shadow-md transition-all flex-1 sm:flex-none text-sm md:text-base ${isFollowing ? 'bg-gray-100 text-gray-800' : 'bg-purple-600 text-white'}`}
+                                        onClick={handleFollowToggle}
+                                    >
+                                        <span>
+                                            {isFollowing ? 'Following' : isPending ? 'Request Sent' : 'Follow'}
+                                        </span>
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        className="!border-gray-200 !text-purple-600 hover:bg-gray-50 px-4 sm:px-6 py-2 rounded-xl font-bold transition-colors flex-1 sm:flex-none text-sm md:text-base"
+                                        onClick={() => {
+                                            if (isOwnProfile) return showToast("You cannot message yourself", "info");
+                                            navigate('/messages');
+                                        }}
+                                    >
+                                        Message
+                                    </Button>
                                     {isOwnProfile && (
                                         <Button
                                             variant="outline"
@@ -350,7 +352,7 @@ const ProfilePage = () => {
                             <p className="text-purple-600 font-bold text-lg md:text-xl mb-4">{displayData.headline || 'No Headline'}</p>
 
                             <div className="flex items-center justify-center md:justify-start gap-2 text-gray-500 mb-6 md:mb-8">
-                                <MapPin size={18} className="text-pink-500" />
+                                <span className="text-lg">📍</span>
                                 <span>{displayData.location || 'Unknown Location'}</span>
                             </div>
 
@@ -561,7 +563,7 @@ const ProfilePage = () => {
                                     <div className="relative border-l-2 border-purple-100 ml-3 space-y-12 pl-6 md:pl-8 py-2">
                                         {(displayData.experience && displayData.experience.length > 0) ? (
                                             displayData.experience.map((job, index) => {
-                                                const monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+                                                const monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
                                                 const startDate = job.start_month ? `${monthNames[parseInt(job.start_month)] || ''} ${job.start_year || ''}`.trim() : (job.date || '');
                                                 const endDate = job.end_month ? `${monthNames[parseInt(job.end_month)] || ''} ${job.end_year || ''}`.trim() : '';
                                                 const dateDisplay = startDate + (endDate ? ` — ${endDate}` : startDate ? ' — Present' : '');
@@ -570,17 +572,19 @@ const ProfilePage = () => {
                                                     <div key={index} className="relative">
                                                         <div className={`absolute -left-[33px] md:-left-[41px] top-1 w-5 h-5 rounded-full border-4 border-white shadow-sm ${index === 0 ? 'bg-purple-600 ring-4 ring-purple-100' : 'bg-gray-200'}`}></div>
 
-                                                        <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-2">
-                                                            <h4 className="text-lg md:text-xl font-bold text-gray-900">{job.title || job.role}</h4>
-                                                            <span className={`text-[10px] font-bold px-2 py-1 rounded-md uppercase ${index === 0 ? 'bg-purple-100 text-purple-600' : 'bg-orange-100 text-orange-600'}`}>
+                                                        <div className="flex flex-col mb-1 relative z-10">
+                                                            <span className={`text-[10px] font-bold px-2 py-1 rounded-md uppercase w-max mb-1.5 ${index === 0 ? 'bg-purple-100 text-purple-600' : 'bg-orange-100 text-orange-600'}`}>
                                                                 {job.company}
                                                             </span>
+                                                            <div className="flex flex-wrap items-center gap-2 md:gap-3 mt-1">
+                                                                <h4 className="text-lg md:text-xl font-bold text-gray-900 leading-tight">{job.title || job.role}</h4>
+                                                                {job.location && <span className="text-xs text-gray-500 flex items-center gap-1"><span className="text-[12px] grayscale opacity-80 border-0 m-0 p-0 leading-none">📍</span>{job.location}</span>}
+                                                            </div>
                                                         </div>
 
-                                                        {job.location && <p className="text-xs text-gray-500 mb-1 flex items-center gap-1"><MapPin size={12} />{job.location}</p>}
-                                                        {dateDisplay && <p className="text-xs text-gray-400 font-bold tracking-widest uppercase mb-4">{dateDisplay}</p>}
+                                                        {dateDisplay && <p className="text-xs text-gray-400 font-bold tracking-widest uppercase mb-4 mt-2">{dateDisplay}</p>}
                                                         {(job.description || job.desc) && (
-                                                            <p className="text-gray-600 leading-relaxed text-base md:text-lg">
+                                                            <p className="text-gray-600 leading-relaxed text-base md:text-lg text-justify whitespace-pre-line">
                                                                 {job.description || job.desc}
                                                             </p>
                                                         )}
@@ -611,7 +615,7 @@ const ProfilePage = () => {
                                     <div className="relative border-l-2 border-purple-100 ml-3 space-y-12 pl-6 md:pl-8 py-2">
                                         {(displayData.education && displayData.education.length > 0) ? (
                                             displayData.education.map((edu, index) => {
-                                                const monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+                                                const monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
                                                 const startDate = edu.start_month ? `${monthNames[parseInt(edu.start_month)] || ''} ${edu.start_year || ''}`.trim() : '';
                                                 const endDate = edu.end_month ? `${monthNames[parseInt(edu.end_month)] || ''} ${edu.end_year || ''}`.trim() : '';
                                                 const dateDisplay = startDate + (endDate ? ` — ${endDate}` : startDate ? ' — Present' : '');
@@ -620,16 +624,18 @@ const ProfilePage = () => {
                                                     <div key={index} className="relative">
                                                         <div className={`absolute -left-[33px] md:-left-[41px] top-1 w-5 h-5 rounded-full border-4 border-white shadow-sm ${index === 0 ? 'bg-purple-600 ring-4 ring-purple-100' : 'bg-gray-200'}`}></div>
 
-                                                        <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-2">
-                                                            <h4 className="text-lg md:text-xl font-bold text-gray-900">{edu.university}</h4>
-                                                            <span className={`text-[10px] font-bold px-2 py-1 rounded-md uppercase ${index === 0 ? 'bg-purple-100 text-purple-600' : 'bg-orange-100 text-orange-600'}`}>
-                                                                {edu.degree}{edu.field_of_study ? ` in ${edu.field_of_study}` : ''}
+                                                        <div className="flex flex-col mb-1 relative z-10">
+                                                            <span className={`text-[10px] font-bold px-2 py-1 rounded-md uppercase w-max mb-1.5 ${index === 0 ? 'bg-purple-100 text-purple-600' : 'bg-orange-100 text-orange-600'}`}>
+                                                                {edu.university}
                                                             </span>
+                                                            <div className="flex flex-wrap items-center gap-2 md:gap-3 mt-1">
+                                                                <h4 className="text-lg md:text-xl font-bold text-gray-900 leading-tight">{edu.degree}{edu.field_of_study ? ` in ${edu.field_of_study}` : ''}</h4>
+                                                            </div>
                                                         </div>
 
-                                                        {dateDisplay && <p className="text-xs text-gray-400 font-bold tracking-widest uppercase mb-4">{dateDisplay}</p>}
+                                                        {dateDisplay && <p className="text-xs text-gray-400 font-bold tracking-widest uppercase mb-4 mt-2">{dateDisplay}</p>}
                                                         {edu.description && (
-                                                            <p className="text-gray-600 leading-relaxed text-base md:text-lg">
+                                                            <p className="text-gray-600 leading-relaxed text-base md:text-lg text-justify whitespace-pre-line">
                                                                 {edu.description}
                                                             </p>
                                                         )}

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Button from '../components/Button';
 import Input from '../components/Input';
-import { Bell, Lock, CreditCard, User, Check, X, Shield, ChevronRight, LogOut, Mail, Globe, MapPin, Trash2, Briefcase, Plus, Settings, Phone, Calendar, Search, Camera, ChevronDown, GraduationCap } from 'lucide-react';
+import { Bell, Lock, CreditCard, User, Check, X, Shield, ChevronRight, LogOut, Mail, Globe, Trash2, Briefcase, Plus, Settings, Phone, Calendar, Search, Camera, ChevronDown, GraduationCap } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../supabaseClient';
 import { useToast } from '../context/ToastContext';
@@ -411,6 +411,7 @@ const SettingsPage = () => {
                 phone_number: profileForm.phone_number,
                 city: profileForm.city,
                 country: profileForm.country,
+                location: profileForm.city && profileForm.country ? `${profileForm.city}, ${profileForm.country}` : profileForm.city || profileForm.country || '',
                 avatar_url: avatarUrl,
             };
 
@@ -922,7 +923,7 @@ const SettingsPage = () => {
                             <div>
                                 <label className="block text-sm font-semibold text-gray-700 mb-2">Location</label>
                                 <div className="relative" ref={locationRef}>
-                                    <MapPin size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 z-10" />
+                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 opacity-80 grayscale text-base leading-none">📍</span>
                                     <input
                                         type="text"
                                         value={locationSearch}
@@ -947,7 +948,7 @@ const SettingsPage = () => {
                                                         }}
                                                         className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-purple-50 transition-colors text-left"
                                                     >
-                                                        <MapPin size={14} className="text-gray-400 shrink-0" />
+                                                        <span className="shrink-0 text-sm opacity-80 grayscale leading-none">📍</span>
                                                         <span>{loc}</span>
                                                     </button>
                                                 ))}
@@ -1011,13 +1012,13 @@ const SettingsPage = () => {
                                             <div>
                                                 <h3 className="font-bold text-lg text-gray-900">{job.title}</h3>
                                                 <p className="text-purple-600 font-bold text-sm">{job.company}</p>
-                                                {job.location && <p className="text-gray-500 text-xs mt-0.5 flex items-center gap-1"><MapPin size={12} />{job.location}</p>}
+                                                {job.location && <p className="text-gray-500 text-xs mt-0.5 flex items-center gap-1"><span className="text-[12px] opacity-80 grayscale border-0 m-0 p-0 leading-none">📍</span>{job.location}</p>}
                                                 <p className="text-gray-400 text-xs font-bold uppercase mt-1">
-                                                    {job.start_month && expMonths.find(m => m.value === job.start_month)?.label} {job.start_year}
+                                                    {job.start_month && expMonths.find(m => m.value === job.start_month)?.label.slice(0, 3)} {job.start_year}
                                                     {' — '}
-                                                    {job.end_month && expMonths.find(m => m.value === job.end_month)?.label} {job.end_year || 'Present'}
+                                                    {job.end_month ? expMonths.find(m => m.value === job.end_month)?.label.slice(0, 3) : ''} {job.end_year || 'Present'}
                                                 </p>
-                                                {job.description && <p className="text-gray-600 text-sm mt-3 leading-relaxed">{job.description}</p>}
+                                                {job.description && <p className="text-gray-600 text-sm mt-3 leading-relaxed text-justify whitespace-pre-line">{job.description}</p>}
                                             </div>
                                             <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                                                 <button onClick={() => editExperience(index)} className="p-2 text-gray-400 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-colors">
@@ -1073,7 +1074,7 @@ const SettingsPage = () => {
                                         <div>
                                             <label className="block text-sm font-semibold text-gray-700 mb-2">Location</label>
                                             <div className="relative" ref={expLocationRef}>
-                                                <MapPin size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 z-10" />
+                                                <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10 opacity-80 grayscale text-base leading-none">📍</span>
                                                 <input
                                                     type="text"
                                                     value={expLocationSearch}
@@ -1096,7 +1097,7 @@ const SettingsPage = () => {
                                                                     }}
                                                                     className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-purple-50 transition-colors text-left"
                                                                 >
-                                                                    <MapPin size={14} className="text-gray-400 shrink-0" />
+                                                                    <span className="shrink-0 text-sm opacity-80 grayscale leading-none">📍</span>
                                                                     <span>{loc}</span>
                                                                 </button>
                                                             ))}
@@ -1134,12 +1135,31 @@ const SettingsPage = () => {
 
                                         {/* End Date */}
                                         <div>
-                                            <label className="block text-sm font-semibold text-gray-700 mb-2">End Date</label>
+                                            <div className="flex items-center justify-between mb-2">
+                                                <label className="block text-sm font-semibold text-gray-700">End Date</label>
+                                                <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={!expForm.end_month && !expForm.end_year}
+                                                        onChange={(e) => {
+                                                            if (e.target.checked) {
+                                                                handleExpChange('end_month', '');
+                                                                handleExpChange('end_year', '');
+                                                            } else {
+                                                                handleExpChange('end_year', new Date().getFullYear().toString());
+                                                            }
+                                                        }}
+                                                        className="w-4 h-4 text-purple-600 rounded border-gray-300 focus:ring-purple-500"
+                                                    />
+                                                    Present
+                                                </label>
+                                            </div>
                                             <div className="grid grid-cols-2 gap-3">
                                                 <select
                                                     value={expForm.end_month}
                                                     onChange={(e) => handleExpChange('end_month', e.target.value)}
-                                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-400 transition-all appearance-none cursor-pointer"
+                                                    disabled={!expForm.end_month && !expForm.end_year}
+                                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-400 transition-all appearance-none cursor-pointer disabled:opacity-50 disabled:bg-gray-50"
                                                 >
                                                     <option value="">Month</option>
                                                     {expMonths.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
@@ -1147,7 +1167,8 @@ const SettingsPage = () => {
                                                 <select
                                                     value={expForm.end_year}
                                                     onChange={(e) => handleExpChange('end_year', e.target.value)}
-                                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-400 transition-all appearance-none cursor-pointer"
+                                                    disabled={!expForm.end_month && !expForm.end_year}
+                                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-400 transition-all appearance-none cursor-pointer disabled:opacity-50 disabled:bg-gray-50"
                                                 >
                                                     <option value="">Year</option>
                                                     {expYears.map(y => <option key={y} value={y}>{y}</option>)}
@@ -1204,11 +1225,11 @@ const SettingsPage = () => {
                                                 <h3 className="font-bold text-lg text-gray-900">{edu.university}</h3>
                                                 <p className="text-purple-600 font-bold text-sm">{edu.degree}{edu.field_of_study ? ` in ${edu.field_of_study}` : ''}</p>
                                                 <p className="text-gray-400 text-xs font-bold uppercase mt-1">
-                                                    {edu.start_month && expMonths.find(m => m.value === edu.start_month)?.label} {edu.start_year}
+                                                    {edu.start_month && expMonths.find(m => m.value === edu.start_month)?.label.slice(0, 3)} {edu.start_year}
                                                     {' — '}
-                                                    {edu.end_month && expMonths.find(m => m.value === edu.end_month)?.label} {edu.end_year || 'Present'}
+                                                    {edu.end_month ? expMonths.find(m => m.value === edu.end_month)?.label.slice(0, 3) : ''} {edu.end_year || 'Present'}
                                                 </p>
-                                                {edu.description && <p className="text-gray-600 text-sm mt-3 leading-relaxed">{edu.description}</p>}
+                                                {edu.description && <p className="text-gray-600 text-sm mt-3 leading-relaxed text-justify whitespace-pre-line">{edu.description}</p>}
                                             </div>
                                             <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                                                 <button onClick={() => editEducation(index)} className="p-2 text-gray-400 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-colors">
@@ -1297,12 +1318,31 @@ const SettingsPage = () => {
 
                                         {/* End Date */}
                                         <div>
-                                            <label className="block text-sm font-semibold text-gray-700 mb-2">End Date</label>
+                                            <div className="flex items-center justify-between mb-2">
+                                                <label className="block text-sm font-semibold text-gray-700">End Date</label>
+                                                <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={!eduForm.end_month && !eduForm.end_year}
+                                                        onChange={(e) => {
+                                                            if (e.target.checked) {
+                                                                handleEduChange('end_month', '');
+                                                                handleEduChange('end_year', '');
+                                                            } else {
+                                                                handleEduChange('end_year', new Date().getFullYear().toString());
+                                                            }
+                                                        }}
+                                                        className="w-4 h-4 text-purple-600 rounded border-gray-300 focus:ring-purple-500"
+                                                    />
+                                                    Present
+                                                </label>
+                                            </div>
                                             <div className="grid grid-cols-2 gap-3">
                                                 <select
                                                     value={eduForm.end_month}
                                                     onChange={(e) => handleEduChange('end_month', e.target.value)}
-                                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-400 transition-all appearance-none cursor-pointer"
+                                                    disabled={!eduForm.end_month && !eduForm.end_year}
+                                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-400 transition-all appearance-none cursor-pointer disabled:opacity-50 disabled:bg-gray-50"
                                                 >
                                                     <option value="">Month</option>
                                                     {expMonths.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
@@ -1310,7 +1350,8 @@ const SettingsPage = () => {
                                                 <select
                                                     value={eduForm.end_year}
                                                     onChange={(e) => handleEduChange('end_year', e.target.value)}
-                                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-400 transition-all appearance-none cursor-pointer"
+                                                    disabled={!eduForm.end_month && !eduForm.end_year}
+                                                    className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-400 transition-all appearance-none cursor-pointer disabled:opacity-50 disabled:bg-gray-50"
                                                 >
                                                     <option value="">Year</option>
                                                     {expYears.map(y => <option key={y} value={y}>{y}</option>)}

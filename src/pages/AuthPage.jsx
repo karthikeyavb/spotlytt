@@ -6,7 +6,7 @@ import { api } from '../services/api';
 import Input from '../components/Input';
 import Button from '../components/Button';
 import Navbar from '../components/Navbar';
-import { Mail, ArrowRight, Lock, Key, Phone, ChevronDown, Search, MapPin } from 'lucide-react';
+import { Mail, ArrowRight, Lock, Key, Phone, ChevronDown, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import { countryCodes } from '../constants/countryCodes';
@@ -459,7 +459,7 @@ const AuthPage = () => {
                                         <div className="flex-grow w-full">
                                             <label className="text-sm font-bold text-gray-700 mb-2 block">Location</label>
                                             <div className="relative" ref={locationRef}>
-                                                <MapPin size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 z-10" />
+                                                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-lg z-10 grayscale opacity-80">📍</span>
                                                 <input
                                                     type="text"
                                                     value={locationSearch}
@@ -487,7 +487,7 @@ const AuthPage = () => {
                                                                     }}
                                                                     className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-purple-50 transition-colors text-left"
                                                                 >
-                                                                    <MapPin size={14} className="text-gray-400 shrink-0" />
+                                                                    <span className="text-sm shrink-0 grayscale opacity-80">📍</span>
                                                                     <span>{loc}</span>
                                                                 </button>
                                                             ))}

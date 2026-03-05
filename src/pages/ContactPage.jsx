@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import Button from '../components/Button';
 import Input from '../components/Input';
-import { Mail, MapPin, Phone, ChevronDown, Search } from 'lucide-react';
+import { Mail, Phone, ChevronDown, Search } from 'lucide-react';
 
 import { sendContactEmail } from '../services/emailService';
 import { useToast } from '../context/ToastContext';
@@ -155,7 +155,7 @@ const ContactPage = () => {
                                     <span>contactspotlytt@gmail.com</span>
                                 </div>
                                 {/* <div className="flex items-center gap-4">
-                                    <MapPin className="opacity-80 flex-shrink-0" />
+                                    <span className="opacity-80 flex-shrink-0 text-xl grayscale">📍</span>
                                     <span>123 Innovation Dr, Tech City</span>
                                 </div> */}
                             </div>
