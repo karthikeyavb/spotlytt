@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageCircle, Bookmark, UserPlus, Volume2, VolumeX, Play, MoreHorizontal, ArrowRight, Trash2, Eye, X } from 'lucide-react';
+import { MessageCircle, Bookmark, UserPlus, Volume2, VolumeX, Play, MoreHorizontal, ArrowRight, Trash2, Eye, X, Tag, FileText } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Button from '../components/Button';
 import ConfirmModal from '../components/ConfirmModal';
@@ -384,7 +384,7 @@ const SkillFeed = () => {
                                                 >
                                                     {selectedPost.user}
                                                 </h3>
-                                                <p className="text-xs text-gray-500">{selectedPost.role}</p>
+                                                <p className="text-xs text-gray-500">@{selectedPost.username}</p>
                                             </div>
                                         </div>
                                         {user && user.id !== selectedPost.user_id && (
@@ -402,14 +402,23 @@ const SkillFeed = () => {
                                     <div className="flex gap-4 mt-6 text-sm text-gray-600">
                                         <div className="flex items-center gap-1">
                                             <Eye size={18} className="text-gray-500" />
-                                            <span className="font-bold text-gray-900">{selectedPost.views}</span> views
+                                            <span className="font-bold text-gray-900">{selectedPost.views_count || selectedPost.views || 0}</span> views
                                         </div>
                                     </div>
                                 </div>
 
                                 {/* Video Info */}
                                 <div className="p-5 border-b border-gray-100 bg-gray-50/50 shrink-0">
-                                    <h2 className="text-lg font-bold text-gray-900 mb-1.5">{selectedPost.skill_category || selectedPost.skill}</h2>
+                                    <div className="flex items-center gap-1.5 mb-1.5">
+                                        <Tag size={16} className="text-purple-500" />
+                                        <span className="text-sm font-bold text-gray-700">Skill Tag</span>
+                                    </div>
+                                    <h2 className="text-lg font-bold text-gray-900 mb-4">{selectedPost.skill_category || selectedPost.skill}</h2>
+
+                                    <div className="flex items-center gap-1.5 mb-1.5">
+                                        <FileText size={16} className="text-green-500" />
+                                        <span className="text-sm font-bold text-gray-700">Description</span>
+                                    </div>
                                     <p className="text-gray-600 text-sm leading-relaxed max-h-24 overflow-y-auto custom-scrollbar">{selectedPost.description}</p>
                                 </div>
 

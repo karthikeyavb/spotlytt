@@ -132,10 +132,6 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
             options.mimeType = 'video/webm';
         }
 
-        if (mode === 'video') {
-            options.videoBitsPerSecond = 200000; // 0.2 Mbps to heavily reduce buffering and loading times
-        }
-
         try {
             const recorder = new MediaRecorder(stream, options);
             mediaRecorderRef.current = recorder;
@@ -320,7 +316,7 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
                                 /* Recorded Preview */
                                 <>
                                     {mode === 'video' ? (
-                                        <video src={mediaUrl} controls className="w-full h-full object-contain" />
+                                        <video src={mediaUrl} controls playsInline preload="metadata" className="w-full h-full object-contain" />
                                     ) : (
                                         <div className="flex flex-col items-center text-white gap-4 w-full px-6">
                                             <div className="w-16 h-16 rounded-full bg-purple-500/20 flex items-center justify-center">
@@ -417,6 +413,8 @@ const MediaRecorderModal = ({ isOpen, onClose, mode, onSave }) => {
                                     ref={previewVideoRef}
                                     src={mediaUrl}
                                     controls
+                                    playsInline
+                                    preload="metadata"
                                     className="w-full aspect-video object-contain bg-black"
                                 />
                             ) : (

@@ -42,7 +42,7 @@ function App() {
                 <Route path="/jobs" element={<JobPage />} />
                 <Route path="/messages" element={<MessagePage />} />
                 <Route path="/profile" element={<ProfilePage />} />
-                <Route path="/profile/:id" element={<ProfilePage />} />
+                <Route path="/:username" element={<ProfilePage />} />
 
                 {/* Admin Routes */}
                 <Route path="/admin/login" element={<AdminLogin />} />

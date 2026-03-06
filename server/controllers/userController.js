@@ -1,6 +1,40 @@
 const supabase = require('../config/supabase');
 const { createAndEmitNotification } = require('./notificationController');
 
+exports.getProfileByUsername = async (req, res) => {
+    try {
+        const { username } = req.params;
+        const { data: user, error } = await supabase
+            .from('users')
+            .select('*')
+            .eq('username', username)
+            .single();
+
+        if (error) return res.status(404).json({ message: 'User not found' });
+
+        // Get counts
+        const { count: followersCount } = await supabase
+            .from('follows')
+            .select('*', { count: 'exact', head: true })
+            .eq('following_id', user.id)
+            .eq('status', 'accepted');
+
+        const { count: followingCount } = await supabase
+            .from('follows')
+            .select('*', { count: 'exact', head: true })
+            .eq('follower_id', user.id)
+            .eq('status', 'accepted');
+
+        res.json({
+            ...user,
+            followers_count: followersCount || 0,
+            following_count: followingCount || 0
+        });
+    } catch (err) {
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
 exports.getProfile = async (req, res) => {
     try {
         const { id } = req.params;
@@ -9,8 +43,6 @@ exports.getProfile = async (req, res) => {
             .select('*')
             .eq('id', id)
             .single();
-
-        if (error) return res.status(404).json({ message: 'User not found' });
 
         if (error) return res.status(404).json({ message: 'User not found' });
 

@@ -6,11 +6,12 @@ import { useAuth } from '../context/AuthContext';
 import { io } from 'socket.io-client';
 import EmojiPicker from 'emoji-picker-react';
 import { getInitials } from '../utils/avatarUtils';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 const MessagePage = () => {
     const { user } = useAuth(); // Assuming AuthContext provides user
     const navigate = useNavigate();
+    const location = useLocation();
     const [activeChat, setActiveChat] = useState(null);
     const [showChatMobile, setShowChatMobile] = useState(false);
     const [conversations, setConversations] = useState([]);
@@ -161,6 +162,14 @@ const MessagePage = () => {
             console.error("Failed to create chat", error);
         }
     };
+
+    useEffect(() => {
+        if (location.state && location.state.createChatWith && user?.id) {
+            handleCreateChat(location.state.createChatWith);
+            // clear state to prevent re-triggering on remounts
+            window.history.replaceState({}, document.title);
+        }
+    }, [location.state, user?.id]);
 
     const onEmojiClick = (emojiObject) => {
         setNewMessage(prev => prev + emojiObject.emoji);

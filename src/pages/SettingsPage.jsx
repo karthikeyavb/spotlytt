@@ -1759,8 +1759,8 @@ const SettingsPage = () => {
         { id: 'Experience', icon: Briefcase },
         { id: 'Security', icon: Lock },
         { id: 'Payment', icon: CreditCard },
-        { id: 'Account', icon: Shield },
         { id: 'Data Privacy', icon: Lock },
+        { id: 'Account', icon: Shield },
     ];
 
     return (

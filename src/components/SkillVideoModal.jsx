@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     X, Play, MessageCircle, Send, Eye, Award,
-    UserPlus, MoreHorizontal
+    UserPlus, MoreHorizontal, Tag, FileText
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -117,7 +117,7 @@ const SkillVideoModal = ({ video, onClose }) => {
                         </div>
                         <div className="absolute top-4 right-4 z-10 flex items-center gap-1.5 bg-black/40 backdrop-blur-md text-white text-xs font-medium px-3 py-1.5 rounded-full border border-white/10">
                             <Eye size={14} />
-                            {video.views} views
+                            {video.views_count || video.views || 0} views
                         </div>
 
                         {/* Close on mobile */}
@@ -143,7 +143,7 @@ const SkillVideoModal = ({ video, onClose }) => {
                                 </div>
                                 <div>
                                     <h3 className="font-bold text-gray-900 text-sm leading-tight">{video.user}</h3>
-                                    <p className="text-xs text-gray-500">{video.role} • {video.followers || 0} followers</p>
+                                    <p className="text-xs text-gray-500">@{video.username} • {video.followers || 0} followers</p>
                                 </div>
                             </div>
                             <div className="flex items-center gap-2">
@@ -168,7 +168,16 @@ const SkillVideoModal = ({ video, onClose }) => {
 
                         {/* Skill Title & Description */}
                         <div className="px-5 py-4 border-b border-gray-100">
-                            <h2 className="font-bold text-lg text-gray-900 mb-1">{video.skill}</h2>
+                            <div className="flex items-center gap-1.5 mb-1.5">
+                                <Tag size={16} className="text-purple-500" />
+                                <span className="text-sm font-bold text-gray-700">Skill Tag</span>
+                            </div>
+                            <h2 className="font-bold text-lg text-gray-900 mb-4">{video.skill}</h2>
+
+                            <div className="flex items-center gap-1.5 mb-1.5">
+                                <FileText size={16} className="text-green-500" />
+                                <span className="text-sm font-bold text-gray-700">Description</span>
+                            </div>
                             <p className="text-sm text-gray-600 leading-relaxed">{video.description}</p>
                         </div>
 

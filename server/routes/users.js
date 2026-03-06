@@ -6,6 +6,7 @@ const userController = require('../controllers/userController');
 console.log("Loading users route...");
 router.get('/ping', (req, res) => res.send('pong'));
 router.get('/', userController.getAllUsers);
+router.get('/username/:username', userController.getProfileByUsername);
 router.get('/:id', userController.getProfile);
 router.put('/:id', userController.updateProfile);
 

@@ -151,6 +151,13 @@ export const api = {
             const res = await fetch(`${API_URL}/users/${id}`, { headers: getHeaders() });
             return res.json();
         },
+        getProfileByUsername: async (username) => {
+            const res = await fetch(`${API_URL}/users/username/${username}`, { headers: getHeaders() });
+            if (!res.ok) {
+                return null;
+            }
+            return res.json();
+        },
         updateProfile: async (id, data) => {
             const res = await fetch(`${API_URL}/users/${id}`, {
                 method: 'PUT',

@@ -7,7 +7,7 @@ exports.getAllPosts = async (req, res) => {
             .from('posts')
             .select(`
                 *,
-                user:users!posts_user_id_fkey(full_name, avatar_url, role)
+                user:users!posts_user_id_fkey(full_name, avatar_url, role, username)
             `)
             .neq('media_type', 'audio')
             .order('created_at', { ascending: false });
@@ -18,6 +18,7 @@ exports.getAllPosts = async (req, res) => {
         const formattedPosts = posts.map(post => ({
             ...post,
             user: post.user?.full_name || 'Unknown User',
+            username: post.user?.username || '',
             role: post.user?.role || 'User',
             avatar: post.user?.avatar_url,
             // Add other transformations if needed
@@ -38,7 +39,7 @@ exports.getPostsByUser = async (req, res) => {
             .from('posts')
             .select(`
                 *,
-                user:users!posts_user_id_fkey(full_name, avatar_url, role)
+                user:users!posts_user_id_fkey(full_name, avatar_url, role, username)
             `)
             .eq('user_id', userId)
             .order('created_at', { ascending: false });
@@ -48,6 +49,7 @@ exports.getPostsByUser = async (req, res) => {
         const formattedPosts = posts.map(post => ({
             ...post,
             user: post.user?.full_name || 'Unknown User',
+            username: post.user?.username || '',
             role: post.user?.role || 'User',
             avatar: post.user?.avatar_url,
         }));

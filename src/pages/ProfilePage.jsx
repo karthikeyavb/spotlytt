@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Video, Mic, Users, UserPlus, Play, Pause, Settings, Plus, X, Trash2, MessageSquare, UploadCloud, Briefcase, Share2, ArrowRight, Eye } from 'lucide-react';
 import Navbar from '../components/Navbar';
@@ -30,8 +30,9 @@ const ProfilePage = () => {
     const [connections, setConnections] = useState({ followers: [], following: [] });
     const [connectionsModal, setConnectionsModal] = useState({ isOpen: false, tab: 'followers' });
 
-    const { id } = useParams();
-    console.log("ProfilePage Params:", { id, userId: user?.id, path: window.location.pathname });
+    const { username } = useParams();
+    const location = useLocation();
+    console.log("ProfilePage Params:", { username, userId: user?.id, path: location.pathname });
 
 
     // Media Recorder State
@@ -85,11 +86,11 @@ const ProfilePage = () => {
     // Location feature removed as per request
 
     const handleShareProfile = async () => {
-        const targetId = profileData?.id || user?.id;
-        if (!targetId) return;
+        const targetUsername = profileData?.username || user?.username;
+        if (!targetUsername) return;
 
         // Ensure we copy the absolute URL to the profile
-        const profileLink = `${window.location.origin}/profile/${targetId}`;
+        const profileLink = `${window.location.origin}/${targetUsername}`;
 
         fallbackCopyTextToClipboard(profileLink);
     };
@@ -216,14 +217,33 @@ const ProfilePage = () => {
     useEffect(() => {
         const fetchProfile = async () => {
             setLoading(true);
-            const targetUserId = id || user?.id; // If param exists use it, else use current user
 
-            if (targetUserId) {
-                try {
-                    const data = await api.users.getProfile(targetUserId);
-                    setProfileData(data);
-                    setIsOwnProfile(user?.id === targetUserId);
+            try {
+                let targetUserId = null;
 
+                // If username is provided in URL, we need to fetch the user profile by username first
+                if (username) {
+                    const userData = await api.users.getProfileByUsername(username);
+                    if (userData) {
+                        targetUserId = userData.id;
+                        setProfileData(userData);
+                        setIsOwnProfile(user?.id === targetUserId);
+                    } else {
+                        // User not found
+                        setLoading(false);
+                        return;
+                    }
+                } else {
+                    // It's the current user's own profile (/profile route)
+                    targetUserId = user?.id;
+                    if (targetUserId) {
+                        const data = await api.users.getProfile(targetUserId);
+                        setProfileData(data);
+                        setIsOwnProfile(true);
+                    }
+                }
+
+                if (targetUserId) {
                     // Check follow status if viewing someone else
                     if (user && user.id !== targetUserId) {
                         const status = await api.users.getFollowStatus(targetUserId, user.id);
@@ -246,21 +266,17 @@ const ProfilePage = () => {
                     } catch (error) {
                         console.error("Failed to fetch connections", error);
                     }
-
-                } catch (error) {
-                    console.error("Failed to fetch profile/posts", error);
-                    // If fetching specific user fails, redirect or show error?
-                    // For now, if no ID param and user fetch fails, show guest
-                    if (!id) setProfileData(user);
-                } finally {
-                    setLoading(false);
                 }
-            } else {
+            } catch (error) {
+                console.error("Failed to fetch profile/posts", error);
+                // If fetching specific user fails, fallback to guest
+                if (!username) setProfileData(user);
+            } finally {
                 setLoading(false);
             }
         };
         fetchProfile();
-    }, [user, id]);
+    }, [user, username]);
 
     if (loading) {
         return (
@@ -319,24 +335,27 @@ const ProfilePage = () => {
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
                                 <h1 className="text-3xl md:text-4xl font-bold text-gray-900 tracking-tight">{displayData.full_name}</h1>
                                 <div className="flex flex-row flex-wrap justify-center sm:justify-end gap-2 w-full sm:w-auto">
-                                    <Button
-                                        className={`hover:opacity-90 px-4 sm:px-6 py-2 rounded-xl font-bold shadow-md transition-all flex-1 sm:flex-none text-sm md:text-base ${isFollowing ? 'bg-gray-100 text-gray-800' : 'bg-purple-600 text-white'}`}
-                                        onClick={handleFollowToggle}
-                                    >
-                                        <span>
-                                            {isFollowing ? 'Following' : isPending ? 'Request Sent' : 'Follow'}
-                                        </span>
-                                    </Button>
-                                    <Button
-                                        variant="outline"
-                                        className="!border-gray-200 !text-purple-600 hover:bg-gray-50 px-4 sm:px-6 py-2 rounded-xl font-bold transition-colors flex-1 sm:flex-none text-sm md:text-base"
-                                        onClick={() => {
-                                            if (isOwnProfile) return showToast("You cannot message yourself", "info");
-                                            navigate('/messages');
-                                        }}
-                                    >
-                                        Message
-                                    </Button>
+                                    {!isOwnProfile && (
+                                        <>
+                                            <Button
+                                                className={`hover:opacity-90 px-4 sm:px-6 py-2 rounded-xl font-bold shadow-md transition-all flex-1 sm:flex-none text-sm md:text-base ${isFollowing ? 'bg-gray-100 text-gray-800' : 'bg-purple-600 text-white'}`}
+                                                onClick={handleFollowToggle}
+                                            >
+                                                <span>
+                                                    {isFollowing ? 'Following' : isPending ? 'Request Sent' : 'Follow'}
+                                                </span>
+                                            </Button>
+                                            <Button
+                                                variant="outline"
+                                                className="!border-gray-200 !text-purple-600 hover:bg-gray-50 px-4 sm:px-6 py-2 rounded-xl font-bold transition-colors flex-1 sm:flex-none text-sm md:text-base"
+                                                onClick={() => {
+                                                    navigate('/messages', { state: { createChatWith: displayData.id } });
+                                                }}
+                                            >
+                                                Message
+                                            </Button>
+                                        </>
+                                    )}
                                     {isOwnProfile && (
                                         <Button
                                             variant="outline"
