@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { io } from 'socket.io-client';
 import { useAuth } from './AuthContext';
-import { api } from '../services/api';
+import { api, SOCKET_URL } from '../services/api';
 
 const NotificationContext = createContext(null);
 
@@ -29,7 +29,7 @@ export const NotificationProvider = ({ children }) => {
             fetchNotifications();
 
             // Setup Socket
-            const newSocket = io('http://localhost:5000');
+            const newSocket = io(SOCKET_URL);
             setSocket(newSocket);
 
             newSocket.on('connect', () => {

@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, Send, ArrowLeft, ChevronLeft, Plus, X, Smile } from 'lucide-react';
 import Navbar from '../components/Navbar';
-import { api } from '../services/api';
-import { useAuth } from '../context/AuthContext';
 import { io } from 'socket.io-client';
+import { api, SOCKET_URL } from '../services/api';
 import EmojiPicker from 'emoji-picker-react';
 import { getInitials } from '../utils/avatarUtils';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -38,7 +37,7 @@ const MessagePage = () => {
     // Initialize Socket
     useEffect(() => {
         console.log('Initializing socket...');
-        const newSocket = io('http://localhost:5000');
+        const newSocket = io(SOCKET_URL);
         setSocket(newSocket);
 
         newSocket.on('connect', () => {
