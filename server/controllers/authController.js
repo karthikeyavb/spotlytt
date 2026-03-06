@@ -12,6 +12,10 @@ exports.register = async (req, res) => {
     try {
         const { email, password, name, role, countryCode, phone, location, headline, bio, experience } = req.body;
 
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+             return res.status(400).json({ message: 'Invalid email address.' });
+        }
+
         // Parse name
         let first_name = null;
         let last_name = null;
@@ -289,8 +293,8 @@ exports.forgotPassword = async (req, res) => {
     try {
         const { email } = req.body;
 
-        if (!email) {
-            return res.status(400).json({ message: 'Email is required' });
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            return res.status(400).json({ message: 'Invalid email address.' });
         }
 
         // Check if user exists
@@ -396,8 +400,8 @@ exports.sendOtpEmail = async (req, res) => {
     try {
         const { email, link, otp } = req.body;
 
-        if (!email) {
-            return res.status(400).json({ message: 'Email is required' });
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+             return res.status(400).json({ message: 'Invalid email address.' });
         }
 
         const transporter = nodemailer.createTransport({

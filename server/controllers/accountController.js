@@ -59,6 +59,15 @@ exports.deleteAccount = async (req, res) => {
             return res.status(400).json({ message: 'Incorrect password' });
         }
 
+        // Delete user's comments
+        await supabase.from('comments').delete().eq('user_id', userId);
+
+        // Delete user's likes
+        await supabase.from('likes').delete().eq('user_id', userId);
+
+        // Delete user's notifications
+        await supabase.from('notifications').delete().eq('user_id', userId);
+
         // Delete user's posts
         await supabase.from('posts').delete().eq('user_id', userId);
 
@@ -74,7 +83,10 @@ exports.deleteAccount = async (req, res) => {
             .delete()
             .eq('id', userId);
 
-        if (deleteError) throw deleteError;
+        if (deleteError) {
+             console.error("Delete user error:", deleteError);
+             return res.status(500).json({ message: 'Failed to delete user record. Dependencies might still exist.' });
+        }
 
         res.json({ message: 'Account deleted successfully' });
     } catch (err) {
