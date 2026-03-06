@@ -414,7 +414,7 @@ const AuthPage = () => {
                                     {!isLogin && formData.password && (
                                         <div className="p-4 bg-gray-50 rounded-xl border border-gray-100 text-sm mt-4">
                                             <p className="font-bold text-gray-900 mb-3 text-xs uppercase tracking-wider">Password Strength</p>
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-4">
+                                            <div className="flex flex-col gap-y-2.5">
                                                 {[
                                                     { label: '8+ characters', valid: validation.length },
                                                     { label: 'Uppercase (A-Z)', valid: validation.uppercase },

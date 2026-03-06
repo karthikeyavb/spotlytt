@@ -65,8 +65,20 @@ exports.deleteAccount = async (req, res) => {
         // Delete user's likes
         await supabase.from('likes').delete().eq('user_id', userId);
 
-        // Delete user's notifications
-        await supabase.from('notifications').delete().eq('user_id', userId);
+        // Delete user's post views
+        await supabase.from('post_views').delete().eq('user_id', userId);
+
+        // Delete user's notifications (both sent and received)
+        await supabase.from('notifications').delete().or(`user_id.eq.${userId},from_user_id.eq.${userId}`);
+
+        // Delete user's messages
+        await supabase.from('messages').delete().eq('sender_id', userId);
+
+        // Delete user's conversations
+        await supabase.from('conversations').delete().or(`participant1_id.eq.${userId},participant2_id.eq.${userId}`);
+
+        // Delete user's applications
+        await supabase.from('applications').delete().eq('applicant_id', userId);
 
         // Delete user's posts
         await supabase.from('posts').delete().eq('user_id', userId);
@@ -77,7 +89,7 @@ exports.deleteAccount = async (req, res) => {
         // Delete user's queries
         await supabase.from('queries').delete().eq('user_id', userId);
 
-        // Delete user account
+        // Finally, delete the user account
         const { error: deleteError } = await supabase
             .from('users')
             .delete()
