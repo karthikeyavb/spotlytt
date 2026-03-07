@@ -440,7 +440,17 @@ const ProfilePage = () => {
                                         <div
                                             key={video.id}
                                             onClick={() => {
-                                                setPlayingMedia(video);
+                                                const isOwnProfile = user && profileData && user.id === profileData.id;
+                                                const updatedVideo = {
+                                                    ...video,
+                                                    views_count: isOwnProfile ? video.views_count : (video.views_count || 0) + 1
+                                                };
+                                                setPlayingMedia(updatedVideo);
+                                                
+                                                if (!isOwnProfile) {
+                                                    setUserPosts(prev => prev.map(p => p.id === video.id ? updatedVideo : p));
+                                                }
+
                                                 api.posts.incrementViews(video.id, user?.id).catch(err => console.error('Failed to increment views', err));
                                             }}
                                             className="group relative aspect-[3/4] rounded-3xl overflow-hidden cursor-pointer shadow-md hover:shadow-xl transition-all hover:-translate-y-1"
@@ -513,7 +523,17 @@ const ProfilePage = () => {
                                         <div
                                             key={item.id}
                                             onClick={() => {
-                                                setPlayingMedia(item);
+                                                const isOwnProfile = user && profileData && user.id === profileData.id;
+                                                const updatedAudio = {
+                                                    ...item,
+                                                    views_count: isOwnProfile ? item.views_count : (item.views_count || 0) + 1
+                                                };
+                                                setPlayingMedia(updatedAudio);
+                                                
+                                                if (!isOwnProfile) {
+                                                    setUserPosts(prev => prev.map(p => p.id === item.id ? updatedAudio : p));
+                                                }
+
                                                 api.posts.incrementViews(item.id, user?.id).catch(err => console.error('Failed to increment views', err));
                                             }}
                                             className="bg-white p-5 md:p-6 rounded-[2rem] shadow-sm border border-gray-100 hover:shadow-md transition-all cursor-pointer group relative"

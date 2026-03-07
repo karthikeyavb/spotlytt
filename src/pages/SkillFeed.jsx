@@ -251,8 +251,20 @@ const SkillFeed = () => {
                         <div
                             key={post.id}
                             onClick={() => {
-                                setSelectedPost(post);
-                                // Increment view count
+                                // Optimistically update count if it's not the user's own post
+                                const isOwnPost = user && post.user_id === user.id;
+                                const updatedPost = { 
+                                    ...post, 
+                                    views_count: isOwnPost ? post.views_count : (post.views_count || 0) + 1 
+                                };
+                                setSelectedPost(updatedPost);
+                                
+                                // Also update the main array so it sticks when modal is closed
+                                if (!isOwnPost) {
+                                    setPosts(prev => prev.map(p => p.id === post.id ? updatedPost : p));
+                                }
+
+                                // Increment view count in backend
                                 api.posts.incrementViews(post.id, user?.id).catch(err => console.error('Failed to increment views', err));
                             }}
                             className="relative aspect-[3/4] bg-gray-900 rounded-2xl overflow-hidden shadow-lg group cursor-pointer hover:scale-[1.02] transition-transform duration-200"
