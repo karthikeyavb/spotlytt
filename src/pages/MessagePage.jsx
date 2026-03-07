@@ -6,6 +6,7 @@ import { api, SOCKET_URL } from '../services/api';
 import EmojiPicker from 'emoji-picker-react';
 import { getInitials } from '../utils/avatarUtils';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 const MessagePage = () => {
     const { user } = useAuth(); // Assuming AuthContext provides user

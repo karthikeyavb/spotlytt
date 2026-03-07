@@ -288,7 +288,7 @@ exports.getConnections = async (req, res) => {
             .from('follows')
             .select(`
                 follower_id,
-                users!follows_follower_id_fkey(id, full_name, avatar_url, headline),
+                users!follows_follower_id_fkey(id, username, full_name, avatar_url, headline),
                 status
             `)
             .eq('following_id', id);
@@ -300,7 +300,7 @@ exports.getConnections = async (req, res) => {
             .from('follows')
             .select(`
                 following_id,
-                users!follows_following_id_fkey(id, full_name, avatar_url, headline),
+                users!follows_following_id_fkey(id, username, full_name, avatar_url, headline),
                 status
             `)
             .eq('follower_id', id);

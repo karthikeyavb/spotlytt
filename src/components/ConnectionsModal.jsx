@@ -67,7 +67,7 @@ const ConnectionsModal = ({ isOpen, onClose, initialTab = 'followers', followers
                                             className="flex items-center gap-4 p-3 hover:bg-gray-50 rounded-2xl cursor-pointer transition-colors"
                                             onClick={() => {
                                                 onClose();
-                                                onNavigateToProfile(user.id);
+                                                onNavigateToProfile(user.username || user.id);
                                             }}
                                         >
                                             <div className="w-12 h-12 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center font-bold text-lg overflow-hidden shrink-0 border border-purple-200">

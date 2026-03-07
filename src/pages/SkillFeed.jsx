@@ -141,7 +141,7 @@ const SkillFeed = () => {
             return;
         }
         console.log("Navigating to profile:", userId);
-        navigate(`/profile/${userId}`);
+        navigate(`/${userId}`);
     };
 
     const handleDeletePost = (postId, e) => {
@@ -369,7 +369,7 @@ const SkillFeed = () => {
                                         <div className="flex items-center gap-3">
                                             <div
                                                 className="w-12 h-12 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center font-bold text-lg cursor-pointer overflow-hidden border border-purple-200"
-                                                onClick={() => navigateToProfile(selectedPost.user_id)}
+                                                onClick={() => navigateToProfile(selectedPost.username || selectedPost.user_id)}
                                             >
                                                 {selectedPost.avatar || selectedPost.user_avatar ? (
                                                     <img src={selectedPost.avatar || selectedPost.user_avatar} alt="Profile" className="w-full h-full object-cover" />
@@ -380,7 +380,7 @@ const SkillFeed = () => {
                                             <div>
                                                 <h3
                                                     className="font-bold text-gray-900 cursor-pointer hover:underline"
-                                                    onClick={() => navigateToProfile(selectedPost.user_id)}
+                                                    onClick={() => navigateToProfile(selectedPost.username || selectedPost.user_id)}
                                                 >
                                                     {selectedPost.user}
                                                 </h3>

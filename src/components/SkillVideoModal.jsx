@@ -134,7 +134,10 @@ const SkillVideoModal = ({ video, onClose }) => {
                         {/* Header */}
                         <div className="p-5 border-b border-gray-100 flex items-center justify-between">
                             <div className="flex items-center gap-3">
-                                <div className="w-11 h-11 bg-gradient-to-br from-[var(--primary)] to-purple-600 rounded-full flex items-center justify-center text-white font-bold text-sm shadow-md overflow-hidden shrink-0">
+                                <div 
+                                    className="w-11 h-11 bg-gradient-to-br from-[var(--primary)] to-purple-600 rounded-full flex items-center justify-center text-white font-bold text-sm shadow-md overflow-hidden shrink-0 cursor-pointer"
+                                    onClick={(e) => { e.stopPropagation(); window.location.href = `/${video.username}`; }}
+                                >
                                     {video.avatar || video.user_avatar ? (
                                         <img src={video.avatar || video.user_avatar} alt="Profile" className="w-full h-full object-cover" />
                                     ) : (
@@ -142,7 +145,12 @@ const SkillVideoModal = ({ video, onClose }) => {
                                     )}
                                 </div>
                                 <div>
-                                    <h3 className="font-bold text-gray-900 text-sm leading-tight">{video.user}</h3>
+                                    <h3 
+                                        className="font-bold text-gray-900 text-sm leading-tight cursor-pointer hover:underline"
+                                        onClick={(e) => { e.stopPropagation(); window.location.href = `/${video.username}`; }}
+                                    >
+                                        {video.user}
+                                    </h3>
                                     <p className="text-xs text-gray-500">@{video.username} • {video.followers || 0} followers</p>
                                 </div>
                             </div>

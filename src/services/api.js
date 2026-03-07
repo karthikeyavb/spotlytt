@@ -1,5 +1,8 @@
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-export const SOCKET_URL = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace('/api', '') : 'http://localhost:5000';
+const rawApiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+// Ensure protocol exists to prevent ERR_NAME_NOT_RESOLVED
+export const API_URL = rawApiUrl.startsWith('http') ? rawApiUrl : `https://${rawApiUrl}`;
+const baseSocketUrl = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace('/api', '') : 'http://localhost:5000';
+export const SOCKET_URL = baseSocketUrl.startsWith('http') ? baseSocketUrl : `https://${baseSocketUrl}`;
 
 const getHeaders = () => {
     // In a real app, retrieve token from localStorage

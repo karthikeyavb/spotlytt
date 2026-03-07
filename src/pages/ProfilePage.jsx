@@ -717,8 +717,8 @@ const ProfilePage = () => {
                 initialTab={connectionsModal.tab}
                 followers={connections.followers}
                 following={connections.following}
-                onNavigateToProfile={(userId) => {
-                    navigate(`/profile/${userId}`);
+                onNavigateToProfile={(identifier) => {
+                    navigate(`/${identifier}`);
                 }}
             />
 
@@ -774,7 +774,11 @@ const ProfilePage = () => {
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center gap-3">
                                             <div
-                                                className="w-12 h-12 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center font-bold text-lg overflow-hidden border border-purple-200"
+                                                className="w-12 h-12 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center font-bold text-lg overflow-hidden border border-purple-200 cursor-pointer hover:opacity-90"
+                                                onClick={() => {
+                                                    setPlayingMedia(null);
+                                                    navigate(`/${playingMedia.username || playingMedia.user_id}`);
+                                                }}
                                             >
                                                 {playingMedia.avatar || playingMedia.user_avatar ? (
                                                     <img src={playingMedia.avatar || playingMedia.user_avatar} alt="Profile" className="w-full h-full object-cover" />
@@ -784,7 +788,11 @@ const ProfilePage = () => {
                                             </div>
                                             <div>
                                                 <h3
-                                                    className="font-bold text-gray-900"
+                                                    className="font-bold text-gray-900 cursor-pointer hover:underline"
+                                                    onClick={() => {
+                                                        setPlayingMedia(null);
+                                                        navigate(`/${playingMedia.username || playingMedia.user_id}`);
+                                                    }}
                                                 >
                                                     {playingMedia.user || playingMedia.full_name}
                                                 </h3>
