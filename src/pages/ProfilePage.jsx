@@ -86,7 +86,7 @@ const ProfilePage = () => {
     // Location feature removed as per request
 
     const handleShareProfile = async () => {
-        const targetUsername = profileData?.username || user?.username;
+        const targetUsername = profileData?.username || user?.username || profileData?.id || user?.id;
         if (!targetUsername) return;
 
         // Ensure we copy the absolute URL to the profile
