@@ -1,13 +1,19 @@
 const path = require('path');
 const dotenv = require('dotenv');
-const result = dotenv.config({ path: path.join(__dirname, '.env') });
+// Try to load .env file (only works locally, not on Vercel)
+const envPath = path.join(__dirname, '.env');
+const result = dotenv.config({ path: envPath });
 if (result.error) {
-    console.error('Error loading .env file:', result.error);
+    // This is expected on Vercel — env vars come from the dashboard
+    console.log('No .env file found (expected on Vercel). Using environment variables from platform.');
 }
 console.log('Environment variables loaded:', {
     PORT: process.env.PORT,
     SUPABASE_URL: process.env.SUPABASE_URL ? 'Defined' : 'Undefined',
-    SUPABASE_KEY: process.env.SUPABASE_KEY ? 'Defined' : 'Undefined'
+    SUPABASE_KEY: process.env.SUPABASE_KEY ? 'Defined' : 'Undefined',
+    SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY ? 'Defined' : 'Undefined',
+    GMAIL_USER: process.env.GMAIL_USER ? 'Defined' : 'Undefined',
+    GMAIL_APP_PASSWORD: process.env.GMAIL_APP_PASSWORD ? 'Defined' : 'Undefined'
 });
 const express = require('express');
 const cors = require('cors');

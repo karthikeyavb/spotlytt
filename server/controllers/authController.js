@@ -158,7 +158,7 @@ exports.register = async (req, res) => {
         res.status(201).json({ message: 'User registered successfully. Please verify email.', user: newUser });
     } catch (err) {
         console.error("Register Error:", err);
-        res.status(500).json({ message: 'Server error', error: err.message || err });
+        res.status(500).json({ message: 'Registration failed. Please try again.', error: err.message || String(err) });
     }
 };
 
@@ -168,13 +168,20 @@ exports.verifyEmail = async (req, res) => {
 
         if (!token) return res.status(400).json({ message: 'Token is required' });
 
+        console.log('Verifying token:', token);
+
         const { data: user, error } = await supabase
             .from('users')
             .select('*')
             .eq('verification_token', token)
             .single();
 
-        if (error || !user) {
+        if (error) {
+            console.error('Supabase query error during verify:', error);
+            return res.status(400).json({ message: 'Invalid or expired token' });
+        }
+
+        if (!user) {
             return res.status(400).json({ message: 'Invalid or expired token' });
         }
 
@@ -183,18 +190,21 @@ exports.verifyEmail = async (req, res) => {
             .from('users')
             .update({ is_verified: true, verification_token: null })
             .eq('id', user.id)
-            .select() // return the updated user
+            .select()
             .single();
 
-        if (updateError) throw updateError;
+        if (updateError) {
+            console.error('Supabase update error during verify:', updateError);
+            return res.status(500).json({ message: 'Failed to verify email. Please try again.' });
+        }
 
         // Remove password hash before sending back
         const { password_hash, ...userInfo } = updatedUser;
 
         res.json({ message: 'Email verified successfully', user: userInfo });
     } catch (err) {
-        console.error(err);
-        res.status(500).json({ message: 'Server error' });
+        console.error('VerifyEmail Error:', err);
+        res.status(500).json({ message: 'Verification failed. Please try again.', error: err.message || String(err) });
     }
 };
 
@@ -202,13 +212,22 @@ exports.login = async (req, res) => {
     try {
         const { email, password } = req.body;
 
+        if (!email || !password) {
+            return res.status(400).json({ message: 'Email and password are required' });
+        }
+
         const { data: user, error } = await supabase
             .from('users')
             .select('*')
             .eq('email', email)
             .single();
 
-        if (error || !user) {
+        if (error) {
+            console.error('Supabase query error during login:', error);
+            return res.status(400).json({ message: 'Invalid credentials' });
+        }
+
+        if (!user) {
             return res.status(400).json({ message: 'Invalid credentials' });
         }
 
@@ -226,8 +245,8 @@ exports.login = async (req, res) => {
         const { password_hash, ...userInfo } = user;
         res.json({ message: 'Login successful', user: userInfo });
     } catch (err) {
-        console.error(err);
-        res.status(500).json({ message: 'Server error' });
+        console.error('Login Error:', err);
+        res.status(500).json({ message: 'Login failed. Please try again.' });
     }
 };
 
@@ -310,9 +329,14 @@ exports.forgotPassword = async (req, res) => {
             return res.json({ message: 'If an account exists with that email, a reset code has been sent.' });
         }
 
+        // Check if GMAIL_APP_PASSWORD is configured
+        if (!process.env.GMAIL_APP_PASSWORD) {
+            console.error("GMAIL_APP_PASSWORD is not set in environment variables!");
+            return res.status(500).json({ message: 'Email service is not configured. Please contact support.' });
+        }
+
         // Generate 6-digit OTP
         const otp = Math.floor(100000 + Math.random() * 900000).toString();
-        const expiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes from now
 
         // Store OTP in DB using verification_token
         const { error: updateError } = await supabase
@@ -320,32 +344,49 @@ exports.forgotPassword = async (req, res) => {
             .update({ verification_token: otp })
             .eq('id', user.id);
 
-        if (updateError) throw updateError;
+        if (updateError) {
+            console.error("Failed to store OTP in database:", updateError);
+            return res.status(500).json({ message: 'Failed to generate reset code. Please try again.' });
+        }
 
         // Send Email
-        const transporter = nodemailer.createTransport({
-            host: 'smtp.gmail.com',
-            port: 587,
-            secure: false,
-            auth: {
-                user: process.env.GMAIL_USER || 'contactspotlytt@gmail.com',
-                pass: process.env.GMAIL_APP_PASSWORD
-            }
-        });
+        try {
+            const transporter = nodemailer.createTransport({
+                host: 'smtp.gmail.com',
+                port: 587,
+                secure: false,
+                auth: {
+                    user: process.env.GMAIL_USER || 'contactspotlytt@gmail.com',
+                    pass: process.env.GMAIL_APP_PASSWORD
+                }
+            });
 
-        const mailOptions = {
-            from: process.env.GMAIL_USER || 'contactspotlytt@gmail.com',
-            to: email,
-            subject: 'Spotlytt - Password Reset OTP',
-            text: `Your password reset OTP is: ${otp}. It will expire in 10 minutes.`
-        };
+            const mailOptions = {
+                from: process.env.GMAIL_USER || 'contactspotlytt@gmail.com',
+                to: email,
+                subject: 'Spotlytt - Password Reset OTP',
+                html: `
+                    <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 32px; background: #f9fafb; border-radius: 12px;">
+                        <h2 style="color: #7c3aed; margin-bottom: 16px;">Spotlytt Password Reset</h2>
+                        <p style="color: #374151; font-size: 16px;">Your password reset code is:</p>
+                        <div style="background: #7c3aed; color: white; font-size: 32px; font-weight: bold; letter-spacing: 8px; text-align: center; padding: 16px; border-radius: 8px; margin: 16px 0;">
+                            ${otp}
+                        </div>
+                        <p style="color: #6b7280; font-size: 14px;">This code will expire in 10 minutes. If you didn't request this, please ignore this email.</p>
+                    </div>
+                `
+            };
 
-        await transporter.sendMail(mailOptions);
-
-        res.json({ message: 'OTP sent to your email' });
+            await transporter.sendMail(mailOptions);
+            console.log(`Password reset OTP sent successfully to ${email}`);
+            res.json({ message: 'OTP sent to your email' });
+        } catch (emailErr) {
+            console.error("Email sending failed:", emailErr);
+            res.status(500).json({ message: 'Failed to send reset email. Please try again later.' });
+        }
     } catch (err) {
         console.error("Forgot Password Error:", err);
-        res.status(500).json({ message: 'Server error' });
+        res.status(500).json({ message: 'Server error. Please try again.' });
     }
 };
 

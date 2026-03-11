@@ -18,7 +18,11 @@ export const api = {
                 headers: getHeaders(),
                 body: JSON.stringify(userData)
             });
-            return res.json();
+            const data = await res.json();
+            if (!res.ok) {
+                return { message: data.message || 'Registration failed', error: data.error };
+            }
+            return data;
         },
         login: async (credentials) => {
             const res = await fetch(`${API_URL}/auth/login`, {
@@ -26,7 +30,11 @@ export const api = {
                 headers: getHeaders(),
                 body: JSON.stringify(credentials)
             });
-            return res.json();
+            const data = await res.json();
+            if (!res.ok) {
+                return { message: data.message || 'Login failed' };
+            }
+            return data;
         },
         verify: async (token) => {
             const res = await fetch(`${API_URL}/auth/verify`, {
@@ -34,7 +42,11 @@ export const api = {
                 headers: getHeaders(),
                 body: JSON.stringify({ token })
             });
-            return res.json();
+            const data = await res.json();
+            if (!res.ok) {
+                return { message: data.message || 'Verification failed' };
+            }
+            return data;
         },
         changePassword: async (userId, currentPassword, newPassword) => {
             const res = await fetch(`${API_URL}/auth/change-password`, {
@@ -62,7 +74,11 @@ export const api = {
                 headers: getHeaders(),
                 body: JSON.stringify({ email, otp })
             });
-            return res.json();
+            const data = await res.json();
+            if (!res.ok) {
+                return { error: data.message || 'OTP verification failed' };
+            }
+            return data;
         },
         resetPassword: async (email, otp, newPassword) => {
             const res = await fetch(`${API_URL}/auth/reset-password`, {
@@ -70,7 +86,11 @@ export const api = {
                 headers: getHeaders(),
                 body: JSON.stringify({ email, otp, newPassword })
             });
-            return res.json();
+            const data = await res.json();
+            if (!res.ok) {
+                return { error: data.message || 'Password reset failed' };
+            }
+            return data;
         },
         sendOtp: async (payload) => {
             const res = await fetch(`${API_URL}/auth/send-otp`, {
