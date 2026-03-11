@@ -77,11 +77,13 @@ const AuthPage = () => {
         setIsSending(true);
         try {
             const result = await api.auth.forgotPassword(forgotEmail);
-            if (result.message) {
+            if (result.error) {
+                showToast(result.error, "error");
+            } else if (result.message) {
                 showToast(result.message, "success");
                 setResetStep(2);
             } else {
-                showToast(result.error || "Failed to send OTP", "error");
+                showToast("Failed to send OTP", "error");
             }
         } catch (error) {
             showToast("Error requesting password reset", "error");

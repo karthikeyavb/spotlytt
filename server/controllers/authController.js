@@ -305,10 +305,9 @@ exports.forgotPassword = async (req, res) => {
             .single();
 
         if (error || !user) {
-            // For security, don't reveal that the user doesn't exist?
-            // "If an account exists with that email, we've sent an OTP."
-            // But usually for UX, revealing is better in simple apps.
-            return res.status(404).json({ message: 'User not found' });
+            // For security, don't reveal that the user doesn't exist
+            // Just return success so attackers can't enumerate accounts
+            return res.json({ message: 'If an account exists with that email, a reset code has been sent.' });
         }
 
         // Generate 6-digit OTP

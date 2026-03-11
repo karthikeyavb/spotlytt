@@ -50,7 +50,11 @@ export const api = {
                 headers: getHeaders(),
                 body: JSON.stringify({ email })
             });
-            return res.json();
+            const data = await res.json();
+            if (!res.ok) {
+                return { error: data.message || 'Failed to send reset code' };
+            }
+            return data;
         },
         verifyResetOtp: async (email, otp) => {
             const res = await fetch(`${API_URL}/auth/verify-reset-otp`, {
