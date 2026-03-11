@@ -54,6 +54,10 @@ const RecruiterAccessPage = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (formData.phone && formData.phone.length !== 10) {
+            showToast('Phone number must be exactly 10 digits', 'error');
+            return;
+        }
         setIsSending(true);
         const result = await sendContactEmail(formData, "Recruiter Access Request");
         if (result.success) {
@@ -256,6 +260,9 @@ const RecruiterAccessPage = () => {
                                                     id="phone"
                                                     name="phone"
                                                     maxLength="10"
+                                                    minLength="10"
+                                                    pattern="[0-9]{10}"
+                                                    title="Phone number must be exactly 10 digits"
                                                     className="w-full h-[52px] pl-11 pr-4 rounded-xl border border-gray-300 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all"
                                                     placeholder="Enter phone number"
                                                     value={formData.phone}

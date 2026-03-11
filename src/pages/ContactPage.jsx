@@ -112,6 +112,10 @@ const ContactPage = () => {
             showToast("Please fill in required fields", "error");
             return;
         }
+        if (phoneData.phone && phoneData.phone.length !== 10) {
+            showToast('Phone number must be exactly 10 digits', 'error');
+            return;
+        }
 
         setIsSending(true);
         const submitData = {
@@ -235,6 +239,9 @@ const ContactPage = () => {
                                             type="tel"
                                             name="phone"
                                             maxLength="10"
+                                            minLength="10"
+                                            pattern="[0-9]{10}"
+                                            title="Phone number must be exactly 10 digits"
                                             className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 bg-gray-50/50 focus:outline-none focus:ring-2 focus:ring-[var(--primary-light)] transition-shadow"
                                             placeholder="Enter phone number"
                                             value={phoneData.phone}

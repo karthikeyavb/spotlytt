@@ -379,6 +379,10 @@ const SettingsPage = () => {
     };
 
     const handleSaveProfile = async () => {
+        if (profileForm.phone_number && profileForm.phone_number.length !== 10) {
+            showToast('Phone number must be exactly 10 digits', 'error');
+            return;
+        }
         setProfileSaving(true);
         try {
             let avatarUrl = user?.avatar_url;
@@ -906,6 +910,9 @@ const SettingsPage = () => {
                                         <input
                                             type="tel"
                                             maxLength="10"
+                                            minLength="10"
+                                            pattern="[0-9]{10}"
+                                            title="Phone number must be exactly 10 digits"
                                             value={profileForm.phone_number}
                                             onChange={(e) => {
                                                 let onlyNums = e.target.value.replace(/[^0-9]/g, '');

@@ -161,6 +161,10 @@ const AuthPage = () => {
 
     const handleNext = (e) => {
         e.preventDefault();
+        if (step === 2 && formData.phone && formData.phone.length !== 10) {
+            showToast('Phone number must be exactly 10 digits', 'error');
+            return;
+        }
         setStep(step + 1);
     };
 
@@ -558,6 +562,9 @@ const AuthPage = () => {
                                                     type="tel"
                                                     name="phone"
                                                     maxLength="10"
+                                                    minLength="10"
+                                                    pattern="[0-9]{10}"
+                                                    title="Phone number must be exactly 10 digits"
                                                     className="w-full h-[52px] pl-11 pr-4 rounded-xl border border-gray-200 bg-gray-50/50 focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent transition-all"
                                                     placeholder="Enter phone number"
                                                     value={formData.phone}
