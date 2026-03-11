@@ -73,7 +73,7 @@ const FollowRequestsPage = () => {
 
                         return (
                             <div key={request.follower_id} className="bg-white p-4 md:p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-between gap-4">
-                                <Link to={`/profile/${requester.id}`} className="flex items-center gap-4 group">
+                                <Link to={`/${requester.username || requester.id}`} className="flex items-center gap-4 group">
                                     <div className="w-12 h-12 md:w-16 md:h-16 rounded-full overflow-hidden border-2 border-[var(--primary)] object-cover bg-purple-100 flex items-center justify-center text-purple-600 font-bold text-xl">
                                         {requester.avatar_url ? (
                                             <img src={requester.avatar_url} alt={requester.full_name || 'User'} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />

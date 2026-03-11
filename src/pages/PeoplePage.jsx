@@ -109,7 +109,7 @@ const PeoplePage = () => {
 
                                 return (
                                     <div key={targetUser.id} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4 transition-all hover:shadow-md">
-                                        <Link to={`/profile/${targetUser.id}`} className="shrink-0">
+                                        <Link to={`/${targetUser.username || targetUser.id}`} className="shrink-0">
                                             <div className="w-14 h-14 md:w-16 md:h-16 rounded-full overflow-hidden border-2 border-[var(--primary)] object-cover bg-purple-100 flex items-center justify-center text-purple-600 font-bold text-xl">
                                                 {targetUser.avatar_url ? (
                                                     <img src={targetUser.avatar_url} alt={targetUser.full_name || 'User'} className="w-full h-full object-cover" />
@@ -120,7 +120,7 @@ const PeoplePage = () => {
                                         </Link>
 
                                         <div className="flex-grow min-w-0 py-1">
-                                            <Link to={`/profile/${targetUser.id}`}>
+                                            <Link to={`/${targetUser.username || targetUser.id}`}>
                                                 <h3 className="font-bold text-gray-900 truncate text-[15px] sm:text-lg hover:text-purple-600 transition-colors">{targetUser.full_name}</h3>
                                             </Link>
                                             <p className="text-xs sm:text-sm text-gray-500 truncate mt-0.5">{targetUser.headline || 'Spotlight Member'}</p>
@@ -179,7 +179,7 @@ const PeoplePage = () => {
                                     return (
                                         <div key={request.follower_id} className="flex flex-col gap-3 p-3 rounded-xl hover:bg-gray-50 transition-colors border border-transparent hover:border-gray-100">
                                             <div className="flex items-center gap-3">
-                                                <Link to={`/profile/${requester.id}`} className="shrink-0">
+                                                <Link to={`/${requester.username || requester.id}`} className="shrink-0">
                                                     <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-[var(--primary)] object-cover bg-purple-100 flex items-center justify-center text-purple-600 font-bold text-base">
                                                         {requester.avatar_url ? (
                                                             <img src={requester.avatar_url} alt={requester.full_name || 'User'} className="w-full h-full object-cover" />
@@ -189,7 +189,7 @@ const PeoplePage = () => {
                                                     </div>
                                                 </Link>
                                                 <div className="min-w-0">
-                                                    <Link to={`/profile/${requester.id}`}>
+                                                    <Link to={`/${requester.username || requester.id}`}>
                                                         <h3 className="font-bold text-gray-900 text-sm truncate hover:text-purple-600 transition-colors">
                                                             {requester.full_name}
                                                         </h3>

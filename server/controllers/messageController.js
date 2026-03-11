@@ -11,8 +11,8 @@ exports.getConversations = async (req, res) => {
             .from('conversations')
             .select(`
                 *,
-                p1:users!participant1_id(id, full_name, avatar_url),
-                p2:users!participant2_id(id, full_name, avatar_url),
+                p1:users!participant1_id(id, username, full_name, avatar_url),
+                p2:users!participant2_id(id, username, full_name, avatar_url),
                 messages(content, created_at, is_read)
             `)
             .or(`participant1_id.eq.${userId},participant2_id.eq.${userId}`)
@@ -32,6 +32,7 @@ exports.getConversations = async (req, res) => {
                 name: otherUser?.full_name || 'Unknown',
                 avatar: otherUser?.avatar_url,
                 partnerId: otherUser?.id, // Add this
+                partnerUsername: otherUser?.username,
                 lastMessage: lastMsg.content,
                 time: lastMsg.created_at,
                 unread: 0 // Mock unread count logic for now

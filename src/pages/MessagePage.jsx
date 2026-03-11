@@ -284,7 +284,7 @@ const MessagePage = () => {
                                         onClick={() => {
                                             const chat = conversations.find(c => c.id === activeChat);
                                             if (chat && chat.partnerId) {
-                                                navigate(`/profile/${chat.partnerId}`);
+                                                navigate(`/${chat.partnerUsername || chat.partnerId}`);
                                             }
                                         }}
                                     >
@@ -300,7 +300,7 @@ const MessagePage = () => {
                                             onClick={() => {
                                                 const chat = conversations.find(c => c.id === activeChat);
                                                 if (chat && chat.partnerId) {
-                                                    navigate(`/profile/${chat.partnerId}`);
+                                                    navigate(`/${chat.partnerUsername || chat.partnerId}`);
                                                 }
                                             }}
                                         >

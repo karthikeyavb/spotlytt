@@ -93,7 +93,7 @@ const AllUsersPage = () => {
 
                         return (
                             <div key={targetUser.id} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4 transition-all hover:shadow-md">
-                                <Link to={`/profile/${targetUser.id}`} className="shrink-0">
+                                <Link to={`/${targetUser.username || targetUser.id}`} className="shrink-0">
                                     <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-[var(--primary)] object-cover bg-purple-100 flex items-center justify-center text-purple-600 font-bold text-xl">
                                         {targetUser.avatar_url ? (
                                             <img src={targetUser.avatar_url} alt={targetUser.full_name || 'User'} className="w-full h-full object-cover" />
@@ -104,7 +104,7 @@ const AllUsersPage = () => {
                                 </Link>
 
                                 <div className="flex-grow min-w-0 py-1">
-                                    <Link to={`/profile/${targetUser.id}`}>
+                                    <Link to={`/${targetUser.username || targetUser.id}`}>
                                         <h3 className="font-bold text-[15px] sm:text-base text-gray-900 truncate">{targetUser.full_name}</h3>
                                     </Link>
                                     <p className="text-xs sm:text-sm text-gray-500 truncate">{targetUser.headline || 'Spotlight Member'}</p>
