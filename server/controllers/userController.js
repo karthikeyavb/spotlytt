@@ -291,7 +291,8 @@ exports.getConnections = async (req, res) => {
                 users!follows_follower_id_fkey(id, username, full_name, avatar_url, headline),
                 status
             `)
-            .eq('following_id', id);
+            .eq('following_id', id)
+            .eq('status', 'accepted');
 
         if (followersError) throw followersError;
 
@@ -303,7 +304,8 @@ exports.getConnections = async (req, res) => {
                 users!follows_following_id_fkey(id, username, full_name, avatar_url, headline),
                 status
             `)
-            .eq('follower_id', id);
+            .eq('follower_id', id)
+            .eq('status', 'accepted');
 
         if (followingError) throw followingError;
 
