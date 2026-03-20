@@ -8,6 +8,8 @@ router.post('/login', adminController.login);
 // Admin Analytics
 router.get('/analytics/launch', adminController.getLaunchAnalytics);
 router.get('/analytics/phase2', adminController.getPhase2Analytics);
+router.get('/analytics/growth', adminController.getDailyGrowthData);
+router.get('/analytics/hourly', adminController.getHourlyActivity);
 
 // Admin Content Review
 router.get('/content', adminController.getAllContent);

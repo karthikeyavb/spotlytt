@@ -26,6 +26,18 @@ export const adminApi = {
         return await response.json();
     },
 
+    getDailyGrowthData: async (days = 14) => {
+        const response = await fetch(`${API_URL}/admin/analytics/growth?days=${days}`);
+        if (!response.ok) throw new Error('Failed to fetch growth data');
+        return await response.json();
+    },
+
+    getHourlyActivity: async () => {
+        const response = await fetch(`${API_URL}/admin/analytics/hourly`);
+        if (!response.ok) throw new Error('Failed to fetch hourly activity');
+        return await response.json();
+    },
+
     getAllContent: async () => {
         const response = await fetch(`${API_URL}/admin/content`);
         if (!response.ok) throw new Error('Failed to fetch content');
