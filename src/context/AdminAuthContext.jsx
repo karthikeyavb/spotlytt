@@ -34,6 +34,7 @@ export const AdminAuthProvider = ({ children }) => {
     const logoutAdmin = () => {
         setIsAdminState(false);
         localStorage.removeItem('spotlytt_admin_authenticated');
+        localStorage.removeItem('spotlytt_admin_token');
     };
 
     return (

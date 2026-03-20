@@ -1,12 +1,8 @@
 const supabase = require('../config/supabase');
 const nodemailer = require('nodemailer');
-// const bcrypt = require('bcrypt'); // If we handle password hashing manually
-// const jwt = require('jsonwebtoken'); // If we handle JWT manually
+const bcrypt = require('bcrypt');
 
-// Since we are using a custom 'users' table but want to keep it simple, 
-// we'll implement a basic registration/login that just checks against our table.
-// In a real production app with Supabase, you'd likely use supabase.auth.signUp() 
-// but here we are simulating the backend logic as requested.
+const SALT_ROUNDS = 12; // bcrypt hash strength
 
 exports.register = async (req, res) => {
     try {
@@ -54,7 +50,7 @@ exports.register = async (req, res) => {
                 const { data: updatedUser, error: updateError } = await supabase
                     .from('users')
                     .update({
-                        password_hash: password, // Update password in case changed
+                        password_hash: await bcrypt.hash(password, SALT_ROUNDS), // Hash password
                         full_name: name,
                         first_name: first_name,
                         last_name: last_name,
@@ -100,8 +96,8 @@ exports.register = async (req, res) => {
             return res.status(400).json({ message: 'User already exists' });
         }
 
-        // Mock hash for now (Replace with bcrypt in production)
-        const hashedPassword = password;
+        // Hash the password with bcrypt
+        const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
 
         // Generate a 6-digit OTP
         const otp = Math.floor(100000 + Math.random() * 900000).toString();
@@ -158,7 +154,7 @@ exports.register = async (req, res) => {
         res.status(201).json({ message: 'User registered successfully. Please verify email.', user: newUser });
     } catch (err) {
         console.error("Register Error:", err);
-        res.status(500).json({ message: 'Registration failed. Please try again.', error: err.message || String(err) });
+        res.status(500).json({ message: 'Registration failed. Please try again.' });
     }
 };
 
@@ -236,8 +232,9 @@ exports.login = async (req, res) => {
             return res.status(403).json({ message: 'Please verify your email before logging in.' });
         }
 
-        // Compare password (mock comparison)
-        if (password !== user.password_hash) {
+        // Compare password with bcrypt hash
+        const passwordMatch = await bcrypt.compare(password, user.password_hash);
+        if (!passwordMatch) {
             return res.status(400).json({ message: 'Invalid credentials' });
         }
 
@@ -283,8 +280,9 @@ exports.changePassword = async (req, res) => {
             return res.status(404).json({ message: 'User not found' });
         }
 
-        // Verify current password
-        if (currentPassword !== user.password_hash) {
+        // Verify current password with bcrypt
+        const currentMatch = await bcrypt.compare(currentPassword, user.password_hash);
+        if (!currentMatch) {
             return res.status(400).json({ message: 'Current password is incorrect' });
         }
 
@@ -293,10 +291,11 @@ exports.changePassword = async (req, res) => {
             return res.status(400).json({ message: 'New password must be different from current password' });
         }
 
-        // Update password
+        // Hash and update password
+        const newHashedPassword = await bcrypt.hash(newPassword, SALT_ROUNDS);
         const { error: updateError } = await supabase
             .from('users')
-            .update({ password_hash: newPassword })
+            .update({ password_hash: newHashedPassword })
             .eq('id', userId);
 
         if (updateError) throw updateError;
@@ -418,11 +417,12 @@ exports.resetPassword = async (req, res) => {
             return res.status(400).json({ message: 'Invalid OTP' });
         }
 
-        // Update password and clear OTP
+        // Hash new password and update, clear OTP
+        const resetHashedPassword = await bcrypt.hash(newPassword, SALT_ROUNDS);
         const { error: updateError } = await supabase
             .from('users')
             .update({
-                password_hash: newPassword,
+                password_hash: resetHashedPassword,
                 verification_token: null
             })
             .eq('id', user.id);

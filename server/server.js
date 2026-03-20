@@ -17,6 +17,7 @@ console.log('Environment variables loaded:', {
 });
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const morgan = require('morgan');
 
 // Force restart
@@ -26,9 +27,16 @@ const app = express();
 const http = require('http');
 const server = http.createServer(app);
 const { Server } = require("socket.io");
+const ALLOWED_ORIGINS = [
+    'https://spotlytt.com',
+    'https://www.spotlytt.com',
+    'http://localhost:5173',
+    'http://localhost:3000'
+];
+
 const io = new Server(server, {
     cors: {
-        origin: "*", // In production, replace with client URL
+        origin: ALLOWED_ORIGINS,
         methods: ["GET", "POST"]
     }
 });
@@ -84,7 +92,33 @@ io.on('connection', (socket) => {
 });
 
 // Middleware
-app.use(cors());
+
+// Security headers (X-Frame-Options, CSP, etc.) — fixes clickjacking
+app.use(helmet({
+    frameguard: { action: 'deny' },             // X-Frame-Options: DENY
+    contentSecurityPolicy: {
+        directives: {
+            defaultSrc: ["'self'"],
+            frameAncestors: ["'none'"],          // CSP frame-ancestors 'none'
+        }
+    },
+    crossOriginEmbedderPolicy: false,            // Allow cross-origin resources (Supabase storage)
+}));
+
+// CORS — restrict to allowed origins
+app.use(cors({
+    origin: function (origin, callback) {
+        // Allow requests with no origin (mobile apps, curl, server-to-server)
+        if (!origin) return callback(null, true);
+        if (ALLOWED_ORIGINS.includes(origin)) {
+            return callback(null, true);
+        }
+        return callback(new Error('Not allowed by CORS'));
+    },
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    credentials: true
+}));
+
 app.use(express.json());
 app.use(morgan('dev'));
 
@@ -97,24 +131,22 @@ app.use((req, res, next) => {
 // Make io accessible to routes
 app.set('io', io);
 
-// Debug Middleware
+// Debug Middleware (only in development)
 const fs = require('fs');
-const debugLog = path.join(__dirname, 'debug.log');
-console.log('Log file path:', debugLog);
-console.log('Current directory:', process.cwd());
-console.log('__dirname:', __dirname);
-
-app.use((req, res, next) => {
-    const timestamp = new Date().toISOString();
-    const logMsg = `[${timestamp}] ${req.method} ${req.url}\n`;
-    try {
-        fs.appendFileSync(debugLog, logMsg);
-    } catch (e) {
-        console.error('Failed to write to debug.log:', e.message);
-    }
-    console.log(`🔍 ${logMsg.trim()}`);
-    next();
-});
+if (process.env.NODE_ENV !== 'production') {
+    const debugLog = path.join(__dirname, 'debug.log');
+    app.use((req, res, next) => {
+        const timestamp = new Date().toISOString();
+        const logMsg = `[${timestamp}] ${req.method} ${req.url}\n`;
+        try {
+            fs.appendFileSync(debugLog, logMsg);
+        } catch (e) {
+            console.error('Failed to write to debug.log:', e.message);
+        }
+        console.log(`🔍 ${logMsg.trim()}`);
+        next();
+    });
+}
 
 // Routes
 app.use('/api/auth', require('./routes/auth'));
@@ -143,7 +175,11 @@ app.get('/', (req, res) => {
 // Error handling middleware
 app.use((err, req, res, next) => {
     console.error(err.stack);
-    res.status(500).json({ error: 'Server Error', message: err.message });
+    // Don't leak internal error details to clients
+    const message = process.env.NODE_ENV === 'production'
+        ? 'An unexpected error occurred. Please try again.'
+        : err.message;
+    res.status(500).json({ error: 'Server Error', message });
 });
 
 if (require.main === module) {

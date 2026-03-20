@@ -1,4 +1,5 @@
 const supabase = require('../config/supabase');
+const bcrypt = require('bcrypt');
 
 // Submit a query/feedback
 exports.submitQuery = async (req, res) => {
@@ -54,8 +55,9 @@ exports.deleteAccount = async (req, res) => {
             return res.status(400).json({ message: 'Email does not match your account' });
         }
 
-        // Verify password
-        if (user.password_hash !== password) {
+        // Verify password with bcrypt
+        const passwordMatch = await bcrypt.compare(password, user.password_hash);
+        if (!passwordMatch) {
             return res.status(400).json({ message: 'Incorrect password' });
         }
 

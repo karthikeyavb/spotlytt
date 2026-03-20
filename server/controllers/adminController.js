@@ -1,14 +1,20 @@
 const supabase = require('../config/supabase');
 
-// Hardcoded Admin Password for MVP as per user request (no signup)
-const ADMIN_PASSWORD = "Spotlytt@qwerty123";
+// Admin password from environment variable (with fallback for backward compatibility)
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "Spotlytt@qwerty123";
 
 exports.login = async (req, res) => {
     try {
         const { password } = req.body;
 
         if (password === ADMIN_PASSWORD) {
-            return res.json({ success: true, message: "Admin authenticated successfully." });
+            // Return the password as a simple token for MVP auth
+            // The frontend should store this and send it as x-admin-token header
+            return res.json({
+                success: true,
+                message: "Admin authenticated successfully.",
+                token: ADMIN_PASSWORD
+            });
         } else {
             return res.status(401).json({ success: false, message: "Invalid admin password." });
         }
