@@ -28,8 +28,8 @@ const http = require('http');
 const server = http.createServer(app);
 const { Server } = require("socket.io");
 const ALLOWED_ORIGINS = [
-    'https://spotlytt.com',
-    'https://www.spotlytt.com',
+    'https://vercel.app',
+    'https://spotlytt-rzat-karthikeyas-projects-c2214fa0.vercel.app/',
     'http://localhost:5173',
     'http://localhost:3000'
 ];
